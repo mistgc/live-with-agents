@@ -9,8 +9,10 @@ A personal collection of reusable **agent Skills** for working and living with c
 
 ```
 .
+├── .lwa-version                    # LWA resource version, read by updating-lwa-resources
 ├── skills/                          # Self-authored agent skills
 │   ├── apply-into-proj/             # Apply this repo's resources into a project-local .agents/ harness
+│   ├── updating-lwa-resources/      # Check and update LWA resources already applied to a project
 │   ├── init-agent-harness/          # Bootstrap a project's agent-document workflow
 │   ├── document-translator/         # Markdown EN/ZH document translator skill
 │   ├── conventional-commit/         # Write Conventional Commits messages (prompt + workflow)
@@ -40,6 +42,10 @@ Install skills from https://github.com/mistgc/live-with-agents into this project
 ### `skills/apply-into-proj`
 
 A **manual-only, project-local application** skill: it scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/`. It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. Apply it with `--profile all` or by name. The detailed runbook is [`docs/apply-into-proj.md`](docs/apply-into-proj.md); the installer is [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py).
+
+### `skills/updating-lwa-resources`
+
+A **manual-only update** skill for projects that already contain LWA resources. It reads the project marker `.lwa-version` inside the installed `updating-lwa-resources` skill directory and fetches the latest version from this repository's root `.lwa-version`; equal versions mean the project needs no update. When stale, it downloads the latest resources into an isolated temp directory, lets the agent compare and explain every difference — including local customizations, new upstream skills, removed skills, and third-party collections — and applies only the user-approved change list with backups. The comparison is agent judgment, not a fixed diff script; the bundled scripts only download a verified snapshot and clean it up. Cleanup is a separate destructive step: the exact path and contents are listed first and deleted only after the user explicitly confirms with `--yes`. This is not the initial apply path — use `apply-into-proj` for that.
 
 ### `skills/init-agent-harness`
 
@@ -101,6 +107,17 @@ A **pre-flight alignment** skill: it reconstructs the user's *intent* - the outc
 
 The output leads with a one-sentence "You want X so that Y" and adds, only when the request warrants it, the deliverable, boundaries, **labeled assumptions**, and the one to three open questions whose answers would actually change the work. It marks the seam between what the user explicitly said and what the agent inferred, and it pauses instead of proceeding when a surfaced contradiction or missing fact would change what gets built. It triggers both on explicit requests ("restate my intent", "用自己的话复述一下我的意图") and as a checkpoint before ambiguous, multi-turn, or irreversible work.
 
+## Versioning
+
+The repository root `.lwa-version` is the source of truth for the LWA resource version. Consuming projects record the version they were last reconciled against in `.lwa-version` inside the installed `updating-lwa-resources` skill directory, normally `.agents/skills/updating-lwa-resources/.lwa-version` (or the project's equivalent skill root, for example `skills/updating-lwa-resources/.lwa-version`).
+
+An initial `apply-into-proj` does not write the marker. A project set up before versioning, or applied without a marker, has an **unknown** local version; the first run of `updating-lwa-resources` performs a full audit and can establish the marker after the user approves the result. This is deliberate: only a run that has actually inspected every present LWA resource should claim a version. The installer ignores the marker when comparing skills and preserves it across copy-mode updates of the `updating-lwa-resources` directory.
+
+- **Bump `.lwa-version` in the same change** as any resource change that a consuming project should receive: a skill addition or update, a bundled reference or script change, or a change to the resource layout.
+- Use semantic versioning: **major** for removing or renaming a skill / a breaking change to a skill's contract, **minor** for a new skill or a meaningful behavior update, **patch** for non-behavioral fixes such as typos or broken links.
+- Tag releases as `vX.Y.Z` when possible. The update skill's downloader prefers the matching tag and falls back to the default branch, always verifying the downloaded `.lwa-version` matches the requested version.
+- If a resource changes without a version bump, `updating-lwa-resources` will treat the project as current and skip the change. The version bump is part of shipping the change.
+
 ## Third-party collections
 
 ### `awesome-skills/obsidian-skills` (git submodule)
@@ -126,4 +143,6 @@ python scripts/apply_into_proj.py --project /path/to/project --dry-run
 python scripts/apply_into_proj.py --project /path/to/project
 ```
 
-The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `init-agent-harness`, and `--profile third-party` for the third-party collections.
+The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `init-agent-harness` and `updating-lwa-resources`, and `--profile third-party` for the third-party collections.
+
+To update resources that are already in a project, use the manual-only [`skills/updating-lwa-resources`](skills/updating-lwa-resources/SKILL.md) skill. It checks the skill-local `.lwa-version` marker first and only downloads when the project is behind.

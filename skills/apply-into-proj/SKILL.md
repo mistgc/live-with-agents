@@ -39,6 +39,12 @@ Do **not** use it merely to browse this repository, read one skill, or install
 unrelated third-party skills. Ask before modifying a project when the request is
 ambiguous.
 
+For an **update of resources already in a project** where local edits may need
+to survive, prefer the manual-only `updating-lwa-resources` skill. It checks the
+project's skill-local `.lwa-version` marker, compares with agent judgment, and
+applies only an approved per-resource change list. This skill's `--update` is a profile-level
+replace for reviewed conflicts, not a general review workflow.
+
 ## Hard Rules
 
 1. **Project-local only.** Write to `<project>/.agents/skills/`. Never write to

@@ -144,6 +144,7 @@ Self-authored skills (`skills/`):
 | `writing-project-notes` | File concluded work as typed project notes | no |
 | `retrieving-project-notes` | Scan note frontmatter, then read relevant notes | no |
 | `writing-agent-rules` | Turn constraints into scoped, checkable rules | no |
+| `updating-lwa-resources` | Check and update LWA resources already in a project | **yes** |
 | `init-agent-harness` | Audit and scaffold the `.agents/` harness | **yes** |
 
 Third-party collection (`awesome-skills/obsidian-skills/skills/`):
@@ -158,9 +159,9 @@ Profiles are computed from the scanned catalog:
 | Profile | Selection | Current Count |
 |---|---|---|
 | `recommended` | self-authored skills that are not manual-only | 7 |
-| `all` | all self-authored skills | 9 |
+| `all` | all self-authored skills | 10 |
 | `third-party` | all skills under `awesome-skills/*/skills/` | 5 |
-| `everything` | every discovered skill | 14 |
+| `everything` | every discovered skill | 15 |
 
 Use `--skills a,b,c` for an exact set. The source checkout is authoritative; the
 counts above are examples, not installer constants.
@@ -264,6 +265,8 @@ What the installer does:
 - `--update` replaces conflicts after backing them up to
   `.agents/skills/.apply-into-proj-backup/<timestamp>/<name>/`.
 - Copies whole directories, skipping `__pycache__`, `.pyc`, `.DS_Store`, `.git`.
+- Ignores `.lwa-version` when comparing a skill and carries it across copy-mode
+  replacements; it is the project marker owned by `updating-lwa-resources`.
 - Validates the applied copies again.
 - Writes `.agents/skills/.apply-into-proj.json` with source, commit, timestamp,
   profile, and the applied skill list.
@@ -373,9 +376,10 @@ echo "Claude skills link OK"
 Do not replace the directory. Link only missing skills:
 
 ```sh
-for name in apply-into-proj init-agent-harness restate document-translator \
-            conventional-commit writing-quality-contract \
-            writing-project-notes retrieving-project-notes writing-agent-rules
+for name in apply-into-proj init-agent-harness updating-lwa-resources \
+            restate document-translator conventional-commit \
+            writing-quality-contract writing-project-notes \
+            retrieving-project-notes writing-agent-rules
 do
   src="$PROJECT_ROOT/.agents/skills/$name"
   [ -d "$src" ] || continue
@@ -507,6 +511,10 @@ fi
 if [ -f "$PROJECT_ROOT/.agents/skills/writing-agent-rules/scripts/scan_rules.py" ]; then
   "$PY" "$PROJECT_ROOT/.agents/skills/writing-agent-rules/scripts/scan_rules.py" --help
 fi
+if [ -f "$PROJECT_ROOT/.agents/skills/updating-lwa-resources/scripts/download_lwa_resources.py" ]; then
+  "$PY" "$PROJECT_ROOT/.agents/skills/updating-lwa-resources/scripts/download_lwa_resources.py" --help
+  "$PY" "$PROJECT_ROOT/.agents/skills/updating-lwa-resources/scripts/cleanup_lwa_download.py" --help
+fi
 ```
 
 ### 6.4 Discovery Check
@@ -583,6 +591,15 @@ was left untouched. Ask whether to `--update`, merge manually, or skip.
 ## 8. Update and Uninstall
 
 ### 8.1 Update
+
+> **Prefer the review-first path when local edits may exist.** The
+> `updating-lwa-resources` skill checks the project's skill-local
+> `.lwa-version` marker, downloads the latest resources to an isolated temp
+> directory, and has an agent
+> classify every difference (unmodified old copy, local customization, new or
+> removed upstream skill) before asking the user what to apply. `--update` below
+> is a profile-level replace: it backs up and replaces **every** differing
+> selected skill, so use it only when no local changes need preserving.
 
 1. Fetch or clone the new source version and record its commit.
 2. Run `--dry-run` and note `CONFLICT` entries.

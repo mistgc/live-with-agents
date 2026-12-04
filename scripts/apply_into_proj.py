@@ -9,6 +9,10 @@ Target: <project>/.agents/skills/<skill-name>/
 Default profile: self-authored skills not marked manual-only
 (disable-model-invocation: true).
 
+`.lwa-version` inside a skill directory is the project marker owned by the
+updating-lwa-resources skill. It is ignored for comparison and preserved across
+copy-mode updates.
+
 Profiles (discovered dynamically):
   recommended   self-authored skills that are not manual-only
   all           all self-authored skills
@@ -48,7 +52,7 @@ MANIFEST_NAME = ".apply-into-proj.json"
 SCHEMA = "apply-into-proj/v1"
 PROFILE_NAMES = ("recommended", "all", "third-party", "everything")
 IGNORE_DIRS = {"__pycache__", ".git"}
-IGNORE_FILES = {".DS_Store"}
+IGNORE_FILES = {".DS_Store", ".lwa-version"}
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 BUNDLED_PREFIXES = ("references/", "scripts/", "assets/")
 
@@ -657,9 +661,22 @@ def main(argv: list) -> int:
                         link_skill(skill.path, target)
                     else:
                         copy_skill(skill.path, target)
+                        # The update skill stores its project marker inside its
+                        # own directory. A source copy does not carry one, so
+                        # carry the target's marker across the replacement.
+                        marker = backup / ".lwa-version"
+                        if is_link_like(marker):
+                            print(
+                                "WARNING: %s marker is a symlink; not preserving it"
+                                % skill.name
+                            )
+                        elif marker.is_file():
+                            shutil.copy2(marker, target / ".lwa-version")
                 except (OSError, ValueError):
                     # Do not leave the project without the skill it had before.
                     try:
+                        if target.is_symlink() or target.exists():
+                            remove_path(target)
                         shutil.move(str(backup), str(target))
                     except OSError:
                         pass

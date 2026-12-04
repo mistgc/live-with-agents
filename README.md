@@ -16,6 +16,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── writing-quality-contract/     # Write a module's quality contract (pre/post/invariants)
 │   ├── writing-project-notes/       # File concluded work as typed notes (implemented/deprecated/fixed/rejected/archived)
 │   ├── retrieving-project-notes/    # Retrieve notes: scan frontmatter, then read only the relevant ones
+│   ├── restate/                     # Restate the user's intent in the agent's own words (pre-flight alignment)
 │   ├── writing-agent-rules/         # Turn a stated constraint into a scoped, checkable rule
 │   └── devfeat/                     # (placeholder) guided feature development
 ├── awesome-skills/                  # Curated third-party skill collections (submodules)
@@ -80,6 +81,12 @@ Turns a stated constraint into a durable, scoped **rule** on agent behavior — 
 Rules are keyed by a stable `id` and never deleted: a rule is **superseded** by a successor naming it in `supersedes`, or **retired**. A carve-out is itself an `allow` rule naming what it overrides, so every escape hatch is scoped, checked, and enumerable. Conflicts between live rules resolve deterministically — explicit `overrides`, then narrower scope — and an equal-specificity conflict between different modalities is reported as an **error** rather than silently decided.
 
 The schema is versioned (`agent-rules/v1`, see `docs/agent-rules-schema.md`, bundled under the skill's `references/`), with conformance checks R1–R16 and a stdlib-only `scripts/scan_rules.py` that scans frontmatter, validates the tree, reports conflicts and dangling references, and regenerates the `.agents/rules/README.md` index. `init-agent-harness` scaffolds the rules directory and points `AGENTS.md` at it; this skill authors the rules.
+
+### `skills/restate`
+
+A **pre-flight alignment** skill: it reconstructs the user's *intent* - the outcome they want - from the whole conversation and states it back in the agent's own words before any work begins. Two properties are enforced: the restatement is a **paraphrase** (never the request echoed back), and it is built from **all the context** (earlier turns, corrections, rejections, attached files, repo state), not just the latest message.
+
+The output leads with a one-sentence "You want X so that Y" and adds, only when the request warrants it, the deliverable, boundaries, **labeled assumptions**, and the one to three open questions whose answers would actually change the work. It marks the seam between what the user explicitly said and what the agent inferred, and it pauses instead of proceeding when a surfaced contradiction or missing fact would change what gets built. It triggers both on explicit requests ("restate my intent", "用自己的话复述一下我的意图") and as a checkpoint before ambiguous, multi-turn, or irreversible work.
 
 ## Third-party collections
 

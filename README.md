@@ -27,6 +27,14 @@ A personal collection of reusable **agent Skills** for working and living with c
 └── scripts/                         # Helper scripts (apply_into_proj.py)
 ```
 
+## Copy-paste prompt: hand this repo to an AI agent
+
+Paste the line below to any AI agent as-is:
+
+```text
+Install skills from https://github.com/mistgc/live-with-agents into this project's project-level skills dir by following its documented runbook: dry-run first, no overwrite, no commit, then report.
+```
+
 ## Skills
 
 ### `skills/apply-into-proj`

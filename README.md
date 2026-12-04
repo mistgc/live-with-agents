@@ -10,6 +10,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 ```
 .
 ├── skills/                          # Self-authored agent skills
+│   ├── apply-into-proj/             # Apply this repo's resources into a project-local .agents/ harness
 │   ├── init-agent-harness/          # Bootstrap a project's agent-document workflow
 │   ├── document-translator/         # Markdown EN/ZH document translator skill
 │   ├── conventional-commit/         # Write Conventional Commits messages (prompt + workflow)
@@ -21,12 +22,16 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   └── devfeat/                     # (placeholder) guided feature development
 ├── awesome-skills/                  # Curated third-party skill collections (submodules)
 │   └── obsidian-skills/             #   Obsidian skills by kepano (github.com/kepano/obsidian-skills)
-├── docs/                            # Reference docs (state-lifecycle, project-notes-schema, agent-rules-schema)
+├── docs/                            # Reference docs (state-lifecycle, project-notes-schema, agent-rules-schema, apply-into-proj)
 ├── .agents/                         # This repo's own harness: notes/, rules/, git-ignored local/, skills/ symlinks
-└── scripts/                         # (empty) helper scripts
+└── scripts/                         # Helper scripts (apply_into_proj.py)
 ```
 
 ## Skills
+
+### `skills/apply-into-proj`
+
+A **manual-only, project-local application** skill: it scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/`. It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. Apply it with `--profile all` or by name. The detailed runbook is [`docs/apply-into-proj.md`](docs/apply-into-proj.md); the installer is [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py).
 
 ### `skills/init-agent-harness`
 
@@ -104,4 +109,13 @@ git clone --recurse-submodules git@github.com:mistgc/live-with-agents.git
 git submodule update --init --recursive
 ```
 
-To reuse a skill in your own agent project, copy its folder (e.g. `skills/init-agent-harness/`) into your project's skills directory — most follow the [Agent Skills specification](https://agentskills.io/specification) and work across skills-compatible agents.
+To reuse a skill in your own agent project, copy its folder (e.g. `skills/restate/`) into your project's `.agents/skills/` directory — most follow the [Agent Skills specification](https://agentskills.io/specification) and work across skills-compatible agents.
+
+For an agent-executed, project-local apply (including conflict handling and Claude Code compatibility), use the runbook [`docs/apply-into-proj.md`](docs/apply-into-proj.md). The installer handles `.agents/skills/`; the runbook additionally covers the optional `.claude/skills/` mirror:
+
+```sh
+python scripts/apply_into_proj.py --project /path/to/project --dry-run
+python scripts/apply_into_proj.py --project /path/to/project
+```
+
+The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `init-agent-harness`, and `--profile third-party` for the third-party collections.

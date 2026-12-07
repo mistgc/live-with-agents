@@ -62,7 +62,7 @@ question about the repository, **do not modify the user's project**. Ask first.
 | R4 | **Apply complete directories.** Include `SKILL.md`, `references/`, `scripts/`, and `assets/`. Copying only `SKILL.md` breaks the skill. |
 | R5 | **Do not copy the source repo's `.agents/skills` shims.** Those are this repository's own development wiring; on Windows they may be plain files containing paths. The canonical source is `skills/<name>/` or `awesome-skills/*/skills/<name>/`. |
 | R6 | **Apply is not run.** Do not execute skill scripts, run `init-agent-harness`, or edit `AGENTS.md` during the apply. |
-| R7 | **Do not auto-initialize the harness.** Run `init-agent-harness` only when the user explicitly asks to initialize, refresh, audit, or migrate the `.agents/` harness. It audits before writing and asks for approval. |
+| R7 | **Do not auto-initialize the harness.** Run `init-agent-harness` only when the task actually is harness initialization, refresh, audit, or migration. It audits before writing and asks for approval. |
 | R8 | **Do not commit.** Unless the user explicitly asks, do not `git add` or `git commit`. Report `git status --short` instead. |
 | R9 | **Do not apply empty placeholders.** Empty directories under `skills/` do not contain `SKILL.md` and are not discovered. |
 | R10 | **Stop if source equals target.** In the live-with-agents repository itself, `.agents/skills/` is already wired to `skills/`; do not apply the repository into itself. |
@@ -145,7 +145,7 @@ Self-authored skills (`skills/`):
 | `retrieving-project-notes` | Scan note frontmatter, then read relevant notes | no |
 | `writing-agent-rules` | Turn constraints into scoped, checkable rules | no |
 | `updating-lwa-resources` | Check and update LWA resources already in a project | **yes** |
-| `init-agent-harness` | Audit and scaffold the `.agents/` harness | **yes** |
+| `init-agent-harness` | Audit and scaffold the `.agents/` harness | no |
 
 Third-party collection (`awesome-skills/obsidian-skills/skills/`):
 
@@ -164,7 +164,7 @@ Profiles are computed from the scanned catalog:
 
 | Profile | Selection | Current Count |
 |---|---|---|
-| `recommended` | self-authored skills that are not manual-only | 7 |
+| `recommended` | self-authored skills that are not manual-only | 8 |
 | `all` | all self-authored skills | 9 |
 | `third-party` | all skills under `awesome-skills/*/skills/` | 5 |
 | `everything` | every discovered skill | 14 |
@@ -570,7 +570,7 @@ Source: https://github.com/mistgc/live-with-agents @ <commit>
 Target: .agents/skills/
 Manifest: .agents/skills/.apply-into-proj.json
 
-Applied (7):
+Applied (8):
 - restate
 - document-translator
 - conventional-commit
@@ -578,13 +578,13 @@ Applied (7):
 - writing-project-notes
 - retrieving-project-notes
 - writing-agent-rules
+- init-agent-harness
 
 Not applied:
-- init-agent-harness (manual-only; apply with --profile all or by name)
 - awesome-skills/obsidian-skills (third-party; apply with --profile third-party)
 
 Claude compatibility: not used / .claude/skills -> ../.agents/skills
-Validation: 7/7 skills valid; bundled references/scripts present
+Validation: 8/8 skills valid; bundled references/scripts present
 Git status: new files, not committed
 ```
 

@@ -50,7 +50,7 @@ A **manual-only update** skill for projects that already contain LWA resources. 
 
 ### `skills/init-agent-harness`
 
-A **manual-only** skill (never auto-invoked) that sets up a project's `AGENTS.md` with *output-constraint* rules and a `.agents/` harness. It encodes three rules for how agents should treat documents:
+A skill that sets up a project's `AGENTS.md` with *output-constraint* rules and a `.agents/` harness. It encodes three rules for how agents should treat documents:
 
 1. **Store** every generated document (plan/spec/PRD/reports/proposal drafts) under the git-ignored `.agents/local/`.
 2. **File** typed notes under `.agents/notes/` — `implemented/` (features live in the code), `deprecated/` (removed/superseded), `fixed/` (resolved defects), `rejected/` (declined proposals), `proposed/` (open ideas, type `proposal`), `archived/` (history snapshots).
@@ -145,6 +145,6 @@ python scripts/apply_into_proj.py --project /path/to/project --dry-run
 python scripts/apply_into_proj.py --project /path/to/project
 ```
 
-The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `init-agent-harness` and `updating-lwa-resources`, and `--profile third-party` for the third-party collections.
+The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `updating-lwa-resources`, and `--profile third-party` for the third-party collections.
 
 To update resources that are already in a project, use the manual-only [`skills/updating-lwa-resources`](skills/updating-lwa-resources/SKILL.md) skill. It checks the skill-local `.lwa-version` marker first and only downloads when the project is behind.

@@ -1,7 +1,6 @@
 ---
 name: init-agent-harness
-description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to set up, refresh, audit, or migrate a project's agent harness: AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs incl. proposals/, typed notes/ under implemented/deprecated/fixed/rejected/proposed/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
-disable-model-invocation: true
+description: Use when the user asks to set up, refresh, audit, or migrate a project's agent harness: AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs incl. proposals/, typed notes/ under implemented/deprecated/fixed/rejected/proposed/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
 ---
 
 # Init Agent Harness
@@ -34,7 +33,7 @@ This matters because harnesses drift in place: a repo bootstrapped by an older r
 
 ## When to Use
 
-**Manual-only — never auto-invoke.** This skill changes a project's governing agent rules, so it runs only when the user explicitly asks. Do not trigger it unprompted during other work, and do not chain it from other skills.
+This skill changes a project's governing agent rules, so run it only against the task at hand — never chain it from other skills as a side effect.
 
 - The user directly asks to run this skill, or to "add output-constraint rules" to a project's AGENTS.md.
 - The user asks to bootstrap the agent-document workflow / `.agents/` harness in a repo.
@@ -243,7 +242,7 @@ output of this skill is a report and **zero writes**.
 | Silently deleting stale `docs/` copies or a superseded rule | Tier 3 is destructive — always ask first, and default to reporting rather than removing |
 | Presenting gaps without a migration plan or an order | Each gap needs its location, what holds now, the proposed change, its tier, and what is preserved |
 | Claiming success after a partial migration | Step 7 re-runs the audit; a row still failing is reported as unfinished, never dropped |
-| Auto-invoking the skill when an agent task merely involves AGENTS.md docs | Manual-only — never auto-invoke. See When to Use |
+| Applying the skill to a task that merely involves AGENTS.md docs | Only harness setup, audit, or migration matches. See When to Use |
 | Generated docs default to tracked paths (`docs/`) | Rule 1 must name `.agents/local` explicitly as the default location |
 | `.agents/local` isn't git-ignored, so plan/spec files get committed | Ignore local contents while keeping the structure — see Step 4 |
 | The gitignore rule keeps `.agents/local` folders from ever being committed | The `.agents/local/*` + one `.gitkeep` pattern can't keep nested folders; use the recursive `**` form in Step 4 |

@@ -1,18 +1,20 @@
 ---
 name: retrieving-project-notes
-description: Use when the user asks to search, query, or retrieve project notes, or asks a question the repo's notes may answer — why the repo is in its current state, what feature/defect/decision a topic has seen, what was decided or rejected, what a past feature or defect did. Triggers on phrasing like "what did we decide about X", "find the note on Y", "did we ever reject Z", "what does the repo say about …", or a question about the current state of a feature or module. Retrieves by scanning note frontmatter first, then reading only the relevant notes. Complements the writing-project-notes skill.
+description: Use when the user asks to search, query, or retrieve project notes, or asks a question the repo's notes may answer — why the repo is in its current state, what feature/defect/decision a topic has seen, what was decided or rejected, which ideas are still open or proposed, what a past feature or defect did. Triggers on phrasing like "what did we decide about X", "find the note on Y", "did we ever reject Z", "is there a proposal for X", "what ideas are open", "what does the repo say about …", or a question about the current state of a feature or module. Retrieves by scanning note frontmatter first, then reading only the relevant notes. Complements the writing-project-notes skill.
 ---
 
 # Retrieving Project Notes
 
 ## Overview
 
-A **project note** is a durable record of *concluded* project knowledge, filed
-by type. Notes live under `.agents/notes/` in five types on two semantic tracks
-(see `docs/state-lifecycle.md`):
+A **project note** is a durable record of project knowledge, filed by type.
+Notes live under `.agents/notes/` in six types on four semantic tracks (see
+`docs/state-lifecycle.md`):
 
 - **Current-truth** — `implemented`, `deprecated`, `fixed`: describe what the
   code *currently* is, kept in step with the code.
+- **Open** — `proposal` (filed in `notes/proposed/`): a new idea for the project
+  that is still undecided, kept while it is pending.
 - **History** — `archived`: how the repo reached its current shape, AGENT
   recall only, **not** a statement about present code.
 - **Terminal** — `rejected`: an explicitly declined proposal.
@@ -34,14 +36,14 @@ reading; nothing is read twice.
 
 - The user asks to **find or query a note**: "is there a note on…", "what did
   we record about…", "show me the notes for this module".
-- A question might be **answered by concluded work**: a feature was
-  implemented, deprecated, a defect fixed, a proposal rejected, a step
-  archived — the note preserves why the repo is the way it is.
+- A question might be **answered by recorded work**: a feature was
+  implemented, deprecated, a defect fixed, a proposal still open or already
+  rejected, a step archived — the note preserves why the repo is the way it is.
 - Retrieving **by range**: all notes of a type, of a date window, or whose
   topic/title mentions something.
 - Summarizing what the notes say about a goal, a module, or a decision.
 
-**When not to use:** the user wants to *file* concluded work (use
+**When not to use:** the user wants to *file* a note (use
 `writing-project-notes`); the answer lives plainly in the code and no note is
 likely to add intent (answer from the repo); the notes live in an Obsidian
 vault (use the Obsidian note skills); or the user only wants the current code
@@ -57,13 +59,16 @@ history note, or vice versa:
 |---|---|---|
 | "What does the repo currently have / is X live / how is X implemented now?" | **current-truth** (`implemented`, `deprecated`, `fixed`) | These are kept in step with the code; they state what is true now |
 | "Why / how did the repo get to this state? what happened before? timeline?" | **history** (`archived`) | Snapshots of the path taken — the record of how it got here |
-| "Was X ever proposed / considered / declined, and why?" | **terminal** (`rejected`), plus history | Declined proposals have no code to point at; the note is authoritative |
+| "Is there a proposal / plan for X? what ideas are open?" | **open** (`proposal`) | `proposed/` holds ideas that are not built and not declined — read them as options, never as present code |
+| "Was X ever proposed / considered / declined, and why?" | **terminal** (`rejected`), plus open and history | A decided proposal has no code to point at; `proposal` shows what was open, `rejected` shows what was refused |
 | "Is X currently broken / was it recently fixed?" | `fixed` | Repaired defects; read alongside code to confirm current state |
 
 When the goal is *current state*, treat current-truth notes as authoritative
 and **verify against the code** (they should match, but a stale note is
-possible). When the goal is *history*, `archived` notes are the record and are
-authoritative for the past — do not expect them to match present code.
+possible). An open `proposal` is **not** current state — it is an idea that may
+never ship; report it as a proposal, not as behavior. When the goal is *history*,
+`archived` notes are the record and are authoritative for the past — do not
+expect them to match present code.
 
 When unsure, scan the **whole tree** and let the table's `type` column show you
 which track each hit belongs to.
@@ -95,8 +100,9 @@ not.
    ```
 
    The script prints one row per matching note — file, date, type, title, tags,
-   module — newest first. It never reads a note body. `TYPE` is one of the five
-   v2 types: `implemented` / `deprecated` / `fixed` / `rejected` / `archived`.
+   module — newest first. It never reads a note body. `TYPE` is one of the six
+   v3 types: `implemented` / `deprecated` / `fixed` / `proposal` / `rejected` /
+   `archived`. (`--type proposal` matches `notes/proposed/`.)
 
 3. **Select candidates.** From the table, choose which notes are relevant to the
    goal — **0, 1, or many** (decision table below). Narrow with an extra filter
@@ -119,8 +125,9 @@ The range is expressed along three dimensions, in the user's own words:
 | User says / retrieval goal | Scan dimension | Invocation |
 |---|---|---|
 | "the notes", "what have we got", no specific ask yet | (none — browse) | no flags; eyeball everything |
-| "implemented features", "deprecated/removed", "fixed bugs", "rejected stuff", "history of X" | type | `--type implemented` · `--type deprecated` · `--type fixed` · `--type rejected` · `--type archived` |
+| "implemented features", "deprecated/removed", "fixed bugs", "open proposals", "rejected stuff", "history of X" | type | `--type implemented` · `--type deprecated` · `--type fixed` · `--type proposal` · `--type rejected` · `--type archived` |
 | "what's currently live / in the code" | current-truth types | `--type implemented` (plus `--type deprecated` to see removed) |
+| "what ideas are on the table / what has been proposed" | open | `--type proposal` |
 | "how did we get here / what happened before" | history | `--type archived` |
 | "recent", "this year", "last month", "since June", a named date | date | `--since 2026-06-01 --until 2026-09-30` or `--date 2026-09-06` |
 | "about X", "the rag-eval note", a topic/name fragment | fuzzy title | `--title "rag eval"` (case-insensitive; every word must appear) |
@@ -152,7 +159,7 @@ runs on Windows and macOS/Linux.
 - **Robustness:** notes with no date sort last; malformed frontmatter triggers a
   warning but the note is still listed.
 
-The parser handles the normalized v2 schema — scalar keys plus flow/block
+The parser handles the normalized v3 schema — scalar keys plus flow/block
 lists. Nested mappings such as `sources:` are surfaced as "key present" only;
 `commits:` (a list) parses as a list. **The script never reads note bodies.**
 
@@ -171,11 +178,13 @@ Run `python scripts/scan_notes.py --help` for the full flag reference.
 ## When a note may not tell the whole story
 
 A note is a **distillation with a point of view** written when the work
-concluded. When the retrieval goal is "what is the repo's current state", treat
-current-truth notes as authoritative-but-verifiable: check the code when the
-stakes warrant it. `archived` notes are deliberately out of sync — never use one
-to infer present code. For questions of pure history ("what was decided, why,
-in what order"), notes — especially `archived` — are authoritative.
+concluded (or, for a `proposal`, when the idea was raised). When the retrieval
+goal is "what is the repo's current state", treat current-truth notes as
+authoritative-but-verifiable: check the code when the stakes warrant it.
+`archived` notes are deliberately out of sync — never use one to infer present
+code. An open `proposal` is not present state either: it is an option, so report
+it as proposed rather than as behavior. For questions of pure history ("what was
+decided, why, in what order"), notes — especially `archived` — are authoritative.
 
 ## Common Mistakes
 
@@ -185,9 +194,11 @@ in what order"), notes — especially `archived` — are authoritative.
 | Grepping note bodies for keywords instead of scanning frontmatter | Body-grep reads everything; the scan table is built from the cheap surface |
 | Answering from a frontmatter row alone | A row is a pointer; open the note to answer |
 | Answering a current-state question from an `archived` note | `archived` is history, not present — use current-truth types (`implemented`/`deprecated`/`fixed`) for "what is true now" |
+| Reporting an open `proposal` as implemented behavior | A `proposal` is an undecided idea — say it is proposed, not that the repo does it |
+| Searching `rejected` for an idea that is still open | An open idea is `--type proposal` (in `proposed/`); only a decided refusal is `rejected` |
 | Over-narrowing the scan by guessing the exact topic, then concluding "no note exists" | Scan wide when unsure; filter is a candidate finder, relevance is your read |
 | Treating a missing note as proof the work never happened | Absence means no *record*; the work may be in progress or unrecorded — check the repo |
 | Trusting a stale note over the code for current-state questions | Current-truth notes should match the code; `archived` never will — verify against the repo |
-| Using the old three-type vocabulary (`--type archived` to mean implemented) | v2 splits into five types; `archived` is history, implemented work is `--type implemented` |
+| Using an older type vocabulary (`--type archived` to mean implemented) | v3 splits into six types; `archived` is history, `proposal` is open, implemented work is `--type implemented` |
 | Searching the wrong notes tree | Default is `./.agents/notes`; pass `--root` when the notes live elsewhere |
-| Using the wrong skill to write instead of retrieve | Filing concluded work is `writing-project-notes`; this skill only reads |
+| Using the wrong skill to write instead of retrieve | Filing notes is `writing-project-notes`; this skill only reads |

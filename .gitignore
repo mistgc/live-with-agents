@@ -1,6 +1,8 @@
 !.gitkeep
 
-.agents/local/*
+/.agents/local/**
+!/.agents/local/*/
+!/.agents/local/*/.gitkeep
 
 __pycache__/
 *.pyc

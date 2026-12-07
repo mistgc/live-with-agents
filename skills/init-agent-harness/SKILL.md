@@ -1,6 +1,6 @@
 ---
 name: init-agent-harness
-description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to set up, refresh, audit, or migrate a project's agent harness: AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs, typed notes/ under implemented/deprecated/fixed/rejected/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
+description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to set up, refresh, audit, or migrate a project's agent harness: AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs incl. proposals/, typed notes/ under implemented/deprecated/fixed/rejected/proposed/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
 disable-model-invocation: true
 ---
 
@@ -10,8 +10,8 @@ disable-model-invocation: true
 
 A repo's AGENTS.md should tell future agents three things about documents:
 
-1. **Store** every document the agent generates (plan/spec/prd/reports) under the git-ignored `.agents/local/` — keep working docs out of git history unless the user explicitly asks to track one.
-2. **File** concluded work as typed notes under `.agents/notes/`, one directory per type — `implemented/` for features live in the code, `deprecated/` for removed/superseded features, `fixed/` for resolved defects, `rejected/` for declined proposals, `archived/` for history snapshots — so later sessions can reconstruct intent without re-deriving it.
+1. **Store** every document the agent generates (plan/spec/prd/reports, and proposal drafts) under the git-ignored `.agents/local/` — keep working docs out of git history unless the user explicitly asks to track one. Proposal drafts live in `.agents/local/proposals/`.
+2. **File** typed notes under `.agents/notes/`, one directory per type — `implemented/` for features live in the code, `deprecated/` for removed/superseded features, `fixed/` for resolved defects, `rejected/` for declined proposals, `proposed/` for ideas still open (type `proposal`), `archived/` for history snapshots — so later sessions can reconstruct intent without re-deriving it.
 3. **Consult** those notes when asked to search the repo or explain its usage, combining the relevant note with the repo — and answering from the repo alone when no note applies.
 
 This skill encodes those three rules — together with the note-model pointer and the constraints region described below — as the **five AGENTS.md rules** the [conformance checklist](#conformance-requirements) verifies, and makes sure the `.agents/` harness and gitignore support them.
@@ -20,8 +20,8 @@ Beyond documents, the harness carries a **constraints** region: `.agents/rules/`
 
 Rules 2 and 3 rest on two authoritative reference documents, which this skill bundles under its own `references/` directory:
 
-- `references/state-lifecycle.md` — where notes come from: the promotion gate, the five types on their two tracks (current-truth / history / terminal).
-- `references/project-notes-schema.md` — the note schema (`project-notes/v2`): frontmatter fields, the filename rule, conformance checks.
+- `references/state-lifecycle.md` — where notes come from: the promotion gate, the six types on their four tracks (current-truth / open / terminal / history).
+- `references/project-notes-schema.md` — the note schema (`project-notes/v3`): frontmatter fields, the type→directory mapping (`proposal` → `proposed/`), the filename rule, conformance checks.
 
 Rather than copy them into the project's `docs/`, the skill writes a short `.agents/notes/README.md` that orients a reader who lands in the notes folder and links both docs by relative path into that `references/` directory (through the skill's install location, `.agents/skills/init-agent-harness/`). The AGENTS.md section written by this skill points at that README, so the AGENT reaches the docs whenever it files, retrieves, or classifies a note.
 
@@ -54,10 +54,10 @@ has deliberately chosen a different variant (Step 1d says how to record that).
 |---|---|---|---|
 | H1 | **Root identified** | repo root | The harness sits beside `.agents/` at the root returned by `git rev-parse --show-toplevel` — not in a subfolder of a larger repo. |
 | H2 | **AGENTS.md exists** | `<root>/AGENTS.md` | The file exists and is plain Markdown. |
-| H3 | **The five rules are present, by intent** | `<root>/AGENTS.md` | It carries rules equivalent to (a) generated docs go under `.agents/local`, (b) the note model is defined under `.agents/notes/` and its README must be read when it matters, (c) concluded work is filed as typed notes, (d) notes are consulted when answering, (e) `.agents/rules/` constrains the agent. Match **intent**, not heading text — a reworded rule that means the same is a pass. |
-| H4 | **`local/` scaffold** | `.agents/local/` | `plans/`, `prd/`, `specs/`, `reports/` each exist with a `.gitkeep`. |
+| H3 | **The five rules are present, by intent** | `<root>/AGENTS.md` | It carries rules equivalent to (a) generated docs go under `.agents/local`, (b) the note model is defined under `.agents/notes/` and its README must be read when it matters, (c) work and open ideas are filed as typed notes, (d) notes are consulted when answering, (e) `.agents/rules/` constrains the agent. Match **intent**, not heading text — a reworded rule that means the same is a pass. |
+| H4 | **`local/` scaffold** | `.agents/local/` | `plans/`, `prd/`, `specs/`, `reports/`, and `proposals/` each exist with a `.gitkeep`. |
 | H5 | **`local/` is ignored but resolvable** | `.gitignore` | A real doc under `.agents/local/**` is ignored (`git check-ignore` reports it) **and** every scaffold level is tracked (`git ls-files .agents/local` lists the `.gitkeep`s). The bare `.agents/local/*` form fails this row for nested levels. |
-| H6 | **`notes/` scaffold** | `.agents/notes/` | All five type directories exist — `implemented/`, `deprecated/`, `fixed/`, `rejected/`, `archived/`. |
+| H6 | **`notes/` scaffold** | `.agents/notes/` | All six type directories exist — `implemented/`, `deprecated/`, `fixed/`, `rejected/`, `proposed/`, `archived/`. |
 | H7 | **Notes README and its links** | `.agents/notes/README.md` | The file exists and both relative links resolve to `.agents/skills/init-agent-harness/references/state-lifecycle.md` and `.../project-notes-schema.md`. |
 | H8 | **Rules README and its link** | `.agents/rules/README.md` | The file exists and its schema link resolves to `.agents/skills/writing-agent-rules/references/agent-rules-schema.md`. |
 | H9 | **Filename conventions stated** | `<root>/AGENTS.md` | The rules encode `<datetime>-<topic>.md` for `.agents/local/` working docs and `<date>-<topic>.md` for notes. |
@@ -96,13 +96,15 @@ output of this skill is a report and **zero writes**.
    │   ├── plans/
    │   ├── prd/
    │   ├── specs/
-   │   └── reports/
-   ├── notes/          # concluded work, typed and split into five directories
+   │   ├── reports/
+   │   └── proposals/  # proposal drafts (mutable, untracked)
+   ├── notes/          # durable notes, typed and split into six directories
    │   ├── README.md    # orients a reader in this folder (written in Step 3)
    │   ├── implemented/ # features live in the code (syncs with code)
    │   ├── deprecated/  # removed / superseded features (syncs with code)
    │   ├── fixed/      # resolved defects (syncs with code)
    │   ├── rejected/   # declined proposals
+   │   ├── proposed/   # open ideas, type `proposal` (syncs while pending)
    │   └── archived/   # history: how the repo got here (AGENT recall only)
    ├── rules/          # scoped agent-behavior constraints, one rule per file
    │   └── README.md   # orients a reader in this folder (written in Step 3)
@@ -115,12 +117,15 @@ output of this skill is a report and **zero writes**.
    ```markdown
    # Project notes
 
-   Concluded project knowledge: one note per conclusion, filed by type.
+   Durable project knowledge: one note per feature, defect, decision, or open idea,
+   filed by type.
 
    Unlike `.agents/local/` (in-flight working docs, git-ignored), this directory is
-   **tracked by git**. A note is written only once its work has *concluded* — a
+   **tracked by git**. Most notes are written once their work has *concluded* — a
    feature implemented in the code, a defect fixed, a proposal explicitly declined
-   — so a note records an outcome, never an in-progress plan.
+   — so a note records an outcome, never an in-progress plan. The exception is
+   `proposal`: an idea that is still open is recorded deliberately, so it survives
+   the session that produced it.
 
    ## Types and where they are filed
 
@@ -130,13 +135,16 @@ output of this skill is a report and **zero writes**.
    | `deprecated/` | `deprecated` | Features removed or superseded |
    | `fixed/` | `fixed` | Repaired defects |
    | `rejected/` | `rejected` | Proposals explicitly declined |
+   | `proposed/` | `proposal` | Open ideas — not built, not declined |
    | `archived/` | `archived` | History snapshots — for agent recall only |
 
    ## Where notes come from
 
-   Knowledge crosses from the untracked `.agents/local/` into a note only when its
-   conclusion is confirmed — the **promotion gate**. The gate, the five types on
-   their two tracks, and which types stay in sync with the code are defined in
+   Knowledge crosses from the untracked `.agents/local/` into a note only when it
+   is worth keeping — the **promotion gate**. For most types that means the
+   conclusion is confirmed; for a `proposal` it means the idea is deliberately
+   kept while still open. The gate, the six types on their four tracks, and which
+   types stay in sync with the code are defined in
    [`../skills/init-agent-harness/references/state-lifecycle.md`](../skills/init-agent-harness/references/state-lifecycle.md).
 
    ## Note structure
@@ -203,17 +211,17 @@ output of this skill is a report and **zero writes**.
    ## Agent document workflow
 
    ### Generated documents go under .agents/local
-   The documents generated by the AGENT (including plan documents, spec documents, prd documents, reports, etc.) must all be placed in the corresponding folders under `.agents/local` (which is ignored by git). Unless the user explicitly requests that a generated document be tracked by git.
+   The documents generated by the AGENT (including plan documents, spec documents, prd documents, proposal drafts, reports, etc.) must all be placed in the corresponding folders under `.agents/local` (which is ignored by git). Proposal drafts go under `.agents/local/proposals`. Unless the user explicitly requests that a generated document be tracked by git.
    Name each generated document `<datetime>-<topic>.md`, e.g. `2026-09-05-rag-eval-spec.md` — a leading date, the topic, joined by `-`.
 
    ### The note model is defined under .agents/notes/ — read it when it matters
-   `.agents/notes/README.md` explains the note model and links its two authoritative documents — `state-lifecycle.md` (promotion gate, five types on two tracks) and `project-notes-schema.md` (frontmatter fields, filename rule, conformance). When the AGENT files, retrieves, or classifies a note — or answers from one and the type↔track distinction or a field matters — it reads that README (and the doc it points to) instead of relying on this short summary.
+   `.agents/notes/README.md` explains the note model and links its two authoritative documents — `state-lifecycle.md` (promotion gate, six types on four tracks) and `project-notes-schema.md` (frontmatter fields, type→directory mapping, filename rule, conformance). When the AGENT files, retrieves, or classifies a note — or answers from one and the type↔track distinction or a field matters — it reads that README (and the doc it points to) instead of relying on this short summary.
 
-   ### File concluded work as typed notes under .agents/notes
-   When a requirement's documents have been reviewed by the user or fully implemented in the code, combine the corresponding PRD and SPEC documents with the current code implementation, and write a note document in the matching folder under `.agents/notes` — `implemented` for a feature live in the code, `deprecated` for a feature removed or superseded, `fixed` for a resolved defect, `rejected` for a declined proposal, `archived` for a history snapshot. Name each note `<date>-<topic>.md`, per the schema's filename rule.
+   ### File work and open ideas as typed notes under .agents/notes
+   When a requirement's documents have been reviewed by the user or fully implemented in the code, combine the corresponding PRD and SPEC documents with the current code implementation, and write a note document in the matching folder under `.agents/notes` — `implemented` for a feature live in the code, `deprecated` for a feature removed or superseded, `fixed` for a resolved defect, `rejected` for a declined proposal, `proposal` for a new idea that is still open (filed under `proposed/`), `archived` for a history snapshot. A `proposal` note is retyped and moved to `implemented` or `rejected` when the idea concludes. Name each note `<date>-<topic>.md`, per the schema's filename rule.
 
    ### Consult notes when answering
-   When a user wants to search for something or find the usage of the repo, the AGENT can read the filenames of the notes located under `.agents/notes/` and use them to determine which note it should read. Then it combines the content of that note with the repo to answer the user. When the question is about the repo's current state, prefer the `implemented` / `deprecated` / `fixed` notes (they track the code); when it is about how the repo got here, consult `archived`. But if no note should be read, the AGENT answers the user using only the repo.
+   When a user wants to search for something or find the usage of the repo, the AGENT can read the filenames of the notes located under `.agents/notes/` and use them to determine which note it should read. Then it combines the content of that note with the repo to answer the user. When the question is about the repo's current state, prefer the `implemented` / `deprecated` / `fixed` notes (they track the code); when it asks what is planned or still open, consult `proposed/`; when it is about how the repo got here, consult `archived`. But if no note should be read, the AGENT answers the user using only the repo.
 
    ### Rules under .agents/rules constrain what the AGENT may do
    `.agents/rules/` holds durable, scoped constraints on AGENT behavior — one rule per flat `<id>.md` file, schema `agent-rules/v1`. When acting in an area a rule covers, read that rule; treat `require` and `forbid` rules as binding within their `paths` / `triggers` scope, and `prefer` as a default the AGENT may deviate from only with a stated reason. `.agents/rules/README.md` is the generated index of the rules in force — if it is missing or says none are filed, no rules exist yet and the AGENT proceeds from the repo and the AGENTS.md rules alone. Author or change a rule with the `writing-agent-rules` skill; never hand-write a rule file or hand-edit the index.
@@ -221,7 +229,7 @@ output of this skill is a report and **zero writes**.
 
 6. **Encode the filename convention.** Generated working documents under `.agents/local/` follow `<datetime>-<topic>.md` — a leading date (ISO, e.g. `2026-09-05`), then the topic, joined by `-`, e.g. `2026-09-05-rag-eval-spec.md`. Concluded-work notes follow the schema's own filename rule — `<date>-<topic>.md`, the date equal to the frontmatter `date` (see the schema doc linked from `.agents/notes/README.md`) — the same shape, with the schema doc authoritative for notes. Without a date prefix, working docs of the same topic collide and notes can't be ordered by when the work was done.
 
-7. **Verify by re-running the audit.** Re-score every row of [Conformance requirements](#conformance-requirements) — the same checklist Step 1 used, so the work is verified against the gate that authorised it, not against a fresh opinion. Confirm all five rules are present in AGENTS.md and readable, and that its note-model rule points at `.agents/notes/README.md` — no copy is installed under `docs/` any more, so no rule should reference a `docs/` path unless H11 was explicitly accepted as `n/a`. Confirm the rules rule points at `.agents/rules/`, that the directory exists, and that `.agents/rules/README.md` exists with its schema link resolving to `.agents/skills/writing-agent-rules/references/agent-rules-schema.md` (if that skill is not installed, the link cannot resolve — install it or tell the user the rules region is unwired). Confirm `.agents/notes/README.md` exists and its two relative links resolve to the skill's bundled copies under `.agents/skills/init-agent-harness/references/`. Confirm `.agents/local` content is ignored (`git check-ignore .agents/local/<any doc>` reports it) while the scaffold stays tracked. Report any row still failing as an unfinished migration — do not silently drop it. Show the resulting AGENTS.md section to the user.
+7. **Verify by re-running the audit.** Re-score every row of [Conformance requirements](#conformance-requirements) — the same checklist Step 1 used, so the work is verified against the gate that authorised it, not against a fresh opinion. Confirm all five rules are present in AGENTS.md and readable, and that its note-model rule points at `.agents/notes/README.md` — no copy is installed under `docs/` any more, so no rule should reference a `docs/` path unless H11 was explicitly accepted as `n/a`. Confirm the rules rule points at `.agents/rules/`, that the directory exists, and that `.agents/rules/README.md` exists with its schema link resolving to `.agents/skills/writing-agent-rules/references/agent-rules-schema.md` (if that skill is not installed, the link cannot resolve — install it or tell the user the rules region is unwired). Confirm `.agents/notes/README.md` exists, lists all six types (including `proposed/` → `proposal`), and its two relative links resolve to the skill's bundled copies under `.agents/skills/init-agent-harness/references/`. Confirm `.agents/local` content is ignored (`git check-ignore .agents/local/<any doc>` reports it) while the scaffold stays tracked, including `local/proposals/` and `notes/proposed/`. Report any row still failing as an unfinished migration — do not silently drop it. Show the resulting AGENTS.md section to the user.
 
 ## Common Mistakes
 
@@ -238,7 +246,7 @@ output of this skill is a report and **zero writes**.
 | Generated docs default to tracked paths (`docs/`) | Rule 1 must name `.agents/local` explicitly as the default location |
 | `.agents/local` isn't git-ignored, so plan/spec files get committed | Ignore local contents while keeping the structure — see Step 4 |
 | The gitignore rule keeps `.agents/local` folders from ever being committed | The `.agents/local/*` + one `.gitkeep` pattern can't keep nested folders; use the recursive `**` form in Step 4 |
-| A note is filed before the work is concluded | Implemented/deprecated/fixed/rejected/archived notes fire only after review, code implementation, removal, or explicit decision |
+| A note is filed before the work is concluded | Implemented/deprecated/fixed/rejected/archived notes fire only after review, code implementation, removal, or explicit decision; `proposal` is the exception — it records an idea that is deliberately kept while still open |
 | Re-running duplicates the AGENTS.md section | Merge/replace by rule intent — never append blindly |
 | AGENTS.md rules point at `docs/state-lifecycle.md` / `docs/project-notes-schema.md` as if the docs were installed there | No copy goes to the project's `docs/` any more — the rules point at `.agents/notes/README.md`, which links the skill's bundled `references/` copies |
 | The notes README's links don't resolve | They must point into the skill's bundled copies at `.agents/skills/init-agent-harness/references/` — Step 7 checks they resolve |

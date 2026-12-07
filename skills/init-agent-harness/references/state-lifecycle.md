@@ -18,33 +18,39 @@ Project knowledge has exactly two homes, split by whether the work is settled:
 
 | Region | Tracked by git | Mutability | Holds |
 |---|---|---|---|
-| `.agents/local/` | **no** (git-ignored) | mutable, disposable | In-flight requirement docs (PRD / SPEC / contract) — the live state of work in progress |
-| `.agents/notes/` | **yes** | see tracks | Concluded knowledge, one note per conclusion |
+| `.agents/local/` | **no** (git-ignored) | mutable, disposable | In-flight requirement docs (PRD / SPEC / contract) and proposal drafts under `proposals/` — the live state of work in progress |
+| `.agents/notes/` | **yes** | see tracks | Durable statements, one note per feature / defect / decision / idea |
 
 The split is the heart of the model: **mutable working docs stay out of git;
-only settled conclusions are tracked.** Nothing is promoted until it has
-actually concluded.
+only what is worth keeping is tracked.** Nothing is promoted until it has
+actually concluded — with one deliberate exception: an open idea (`proposal`) is
+tracked while still undecided, because a good idea lost between sessions is a
+worse failure than an idea recorded too early.
 
-Note that `.agents/notes/` is append-only **as a record of conclusions** — a
-conclusion is never rewritten to fake a different outcome — but the
-current-truth notes within it are *maintained* in step with the code (see
-[Current-truth track](#current-truth-track-implemented-deprecated-fixed)).
-"Append-only" governs what may be *concluded away*, not whether a live feature's
-note may be kept current.
+Note that `.agents/notes/` is append-only **as a record of outcomes** — an
+outcome is never rewritten to fake a different one — but the current-truth notes
+within it are *maintained* in step with the code (see
+[Current-truth track](#current-truth-track-implemented-deprecated-fixed)), and an
+open `proposal` is retyped once when it concludes. "Append-only" governs what
+may be *concluded away*, not whether a live feature's note may be kept current.
 
-## The five note types, on two tracks
+## The six note types, on four tracks
 
-Concluded knowledge is filed by type, one directory per type. The types are
-**not** one flat list — they split across two semantic tracks that behave
-differently with respect to the code.
+Notes are filed by type, one directory per type. The types are **not** one flat
+list — they split across four semantic tracks that behave differently with
+respect to the code.
 
 | `type` | Directory | Track | Meaning | Syncs with code? |
 |---|---|---|---|---|
 | `implemented` | `notes/implemented/` | current-truth | The feature is **live in the code right now** | **yes** |
 | `deprecated` | `notes/deprecated/` | current-truth | Was implemented, since **removed / superseded** | yes |
 | `fixed` | `notes/fixed/` | current-truth | A reported **defect is repaired** | yes |
-| `rejected` | `notes/rejected/` | terminal | A proposal was **explicitly declined** | yes (never changes once declined) |
+| `proposal` | `notes/proposed/` | open | A **new idea for the project, still undecided** — not built, not declined | yes, while pending |
+| `rejected` | `notes/rejected/` | terminal | A proposal was **explicitly declined** | no (never changes once declined) |
 | `archived` | `notes/archived/` | history | A step-by-step snapshot of **how the repo got here** — for AGENT recall only | **no** |
+
+Note that `proposal` is filed under `proposed/` — the type names what the note
+is, the directory names the state it is in. The mapping is fixed in the schema.
 
 ### Current-truth track (`implemented`, `deprecated`, `fixed`)
 
@@ -61,6 +67,33 @@ the code evolves: one note per live feature, always the present-tense snapshot.
 The *history* of that evolution is carried by the note's commit set (below),
 not by keeping one file per version.
 
+### Open track (`proposal`)
+
+`proposal` is the one type that is **not a conclusion**: it records a new idea
+for the project that has been raised and kept, but is neither built nor
+decided. It exists because ideas are the cheapest thing to lose and the most
+expensive thing to re-derive.
+
+- The **mutable draft** lives in the git-ignored `.agents/local/proposals/`
+  (`<datetime>-<topic>.md`) — brainstorm, trade-offs, half-formed options.
+- The **durable statement** lives in `notes/proposed/<date>-<topic>.md`
+  (`type: proposal`, `sources.proposal` pointing back at the draft) — problem,
+  the proposed change, expected impact, open questions.
+- While the idea is pending, the note is **maintained in place** (`updated:`),
+  because it is the current statement of the idea.
+
+A `proposal` note leaves the open track the moment it concludes, by
+**retype-and-move** — the only legal retype in the model:
+
+- **Adopted and built** → the note becomes `implemented/` with the change set
+  recorded (a fresh `implemented` note superseding the proposal is also
+  acceptable; prefer retype-and-move so the idea and its outcome stay one
+  record).
+- **Explicitly declined** → the note becomes `rejected/`, self-sufficient, with
+  the decisive reason.
+- **Still undecided** → it stays `proposal`. That is not a gap; an open idea is
+  exactly what `proposed/` means.
+
 ### History track (`archived`)
 
 `archived` does **not** describe the present code and is deliberately **not**
@@ -74,20 +107,28 @@ now", read the current-truth track (or the code itself).
 
 ### Terminal type (`rejected`)
 
-`rejected` sits outside both tracks: it records a proposal that was explicitly
-declined. It has **no code to fall back on**, so its note must be
-**self-sufficient** — the proposal and the decisive reason are recorded in the
-note itself, with the full proposal document promoted alongside it rather than
-left orphaned in the untracked `.agents/local/`.
+`rejected` records a proposal that was explicitly declined. It has **no code to
+fall back on**, so its note must be **self-sufficient** — the proposal and the
+decisive reason are recorded in the note itself, with the full proposal document
+promoted alongside it rather than left orphaned in the untracked
+`.agents/local/`.
+
+The path from `proposal` to `rejected` is the normal way an idea dies: the
+`proposed/` note is retyped and moved to `rejected/`, carrying the reason it was
+turned down. Never leave a declined idea sitting in `proposed/` as if it were
+still open.
 
 ## The promotion gate
 
 Knowledge crosses from `.agents/local/` into `.agents/notes/` only through a
-single gate: **the conclusion is confirmed.**
+single gate: **the item is worth keeping.**
 
 - For a feature: confirmed correct **and** implemented in the code.
 - For a defect: confirmed fixed.
-- For a proposal: an explicit decline (a user decision, a closed/rejected PR or
+- For a proposal: the user explicitly asks to keep the idea, or the idea is
+  raised and clearly worth tracking. This is the one gate that is **not** a
+  conclusion — the note records an open state, and is retyped on conclusion.
+- For a rejection: an explicit decline (a user decision, a closed/rejected PR or
   issue, a revert) — never merely the absence of implementation.
 
 Crossing the gate does two things:
@@ -98,9 +139,13 @@ Crossing the gate does two things:
 2. **Record the commit set** — every commit relevant to this change, **one line
    per change** (hash + subject). Full change history, not just the newest
    commit: this is what lets a reader trace the evolution from the note alone.
+   A `proposal` has no code yet, so its gate crossing records the idea instead;
+   the change set arrives with the conclusion that retypes it.
 
 Promotion is **one-way and append-only**. Source docs stay in `.agents/local/`
-for provenance; a concluded note is never rewritten to fake a conclusion.
+for provenance; a concluded note is never rewritten to fake a conclusion. The
+open track is the only place a note is *retyped*, and only because it held no
+conclusion to begin with.
 
 ## Diagram
 
@@ -120,16 +165,17 @@ digraph project_knowledge_lifecycle {
     style = rounded; color = "#c9a227"; fillcolor = "#fffdf5";
     fontname = "Helvetica"; fontsize = 10;
     local [label = "PRD / SPEC / contract\nworking docs", fillcolor = "#fff3cd"];
+    prop  [label = "proposal drafts\nlocal/proposals/", fillcolor = "#fff3cd"];
     ctx   [label = "Agent Context\n(conversation · decisions)", fillcolor = "#fff3cd", shape = note];
   }
 
   /* ---------- confirmation gate ---------- */
-  gate [label = "PROMOTION GATE\nconclusion\nconfirmed?", shape = diamond,
+  gate [label = "PROMOTION GATE\nworth\nkeeping?", shape = diamond,
         style = "filled", fillcolor = "#e8eaf6"];
 
   /* ---------- destination: concluded state ---------- */
   subgraph cluster_notes {
-    label = ".agents/notes/   (TRACKED · conclusions never rewritten)";
+    label = ".agents/notes/   (TRACKED · outcomes never rewritten)";
     style = rounded; color = "#666666"; fillcolor = "#fafafa";
     fontname = "Helvetica"; fontsize = 10;
 
@@ -144,6 +190,8 @@ digraph project_knowledge_lifecycle {
 
     rejected [label = "rejected/\nexplicitly declined\n(self-sufficient note)", fillcolor = "#e9ecef"];
 
+    proposed [label = "proposed/\nopen idea\n(no code yet)", fillcolor = "#ffe8cc"];
+
     subgraph cluster_hist {
       label = "history track  (NO sync · AGENT recall only)";
       style = rounded; color = "#7a7a7a"; fillcolor = "#f7f7f7";
@@ -154,11 +202,16 @@ digraph project_knowledge_lifecycle {
 
   /* ---------- transitions ---------- */
   local -> gate [label = "distill PRD/SPEC\n+ commit hashes (h3 set)"];
+  prop  -> gate [label = "idea raised\n+ kept for tracking"];
   ctx   -> gate;
 
   gate -> implemented [label = "feature\nconfirmed",       color = "#2e7d32", style = bold];
   gate -> fixed       [label = "defect\nconfirmed fixed",  color = "#2e7d32"];
+  gate -> proposed    [label = "idea\nraised + kept",     color = "#e8590c", style = bold];
   gate -> rejected    [label = "explicitly\ndeclined",     color = "#c62828"];
+
+  proposed -> implemented [label = "adopted\n+ built",    color = "#2e7d32", style = bold];
+  proposed -> rejected    [label = "explicitly\ndeclined", color = "#c62828"];
 
   implemented -> deprecated [label = "removed from code\n(record removal commit)", color = "#c62828", style = bold];
   deprecated -> implemented [label = "re-introduced", style = dashed];
@@ -181,15 +234,19 @@ Save the `.dot` file as UTF-8 without BOM on Windows.
 
 ## Reading the diagram
 
-- **Left (yellow)** is the only entry point: PRD/SPEC/contract under
-  `.agents/local/`, plus Agent Context — the conversation and decisions that
-  produced them. Both feed the **promotion gate**.
-- **The gate** is the confirmation step. On crossing: distill the source docs
-  and record the commit set.
-- **Right side splits into two tracks.** Green = current-truth, kept in sync
-  with the code; grey = history (`archived`), deliberately out of sync and for
-  AGENT recall only. The four dotted edges mean any conclusion may also
-  contribute a step to the history track.
+- **Left (yellow)** is the only entry point: PRD/SPEC/contract and proposal
+  drafts under `.agents/local/`, plus Agent Context — the conversation and
+  decisions that produced them. Both feed the **promotion gate**.
+- **The gate** is the keep-it step. On crossing: distill the source docs and
+  record the commit set (or, for an open idea, the proposal itself).
+- **Right side splits by track.** Green = current-truth, kept in sync with the
+  code; orange = open (`proposed/`), kept only while undecided; grey = history
+  (`archived`), deliberately out of sync and for AGENT recall only. The dotted
+  edges mean any settled conclusion may also contribute a step to the history
+  track.
+- **Orange has two exits.** An open idea is retyped and moved when it concludes
+  — `implemented` if adopted and built, `rejected` if declined. It never stays
+  in `proposed/` after a decision.
 - `rejected` stands apart: terminal, self-sufficient, never implies anything
   about the code.
 
@@ -203,14 +260,11 @@ schema needs an explicit `history:` / `supersedes:` field instead.
 
 ## Relationship to the note schema
 
-[`project-notes-schema.md`](./project-notes-schema.md) currently specifies a
-**three-type** vocabulary (`archived` / `fixed` / `rejected`). This document
-supersedes that vocabulary with the **five-type, two-track** model above, which
-is a **breaking change**: it adds directories, redefines `archived`, and adds
-the commit-set field. Adopting it therefore requires:
-
-1. Bumping the schema to `project-notes/v2` per the versioning policy, with a
-   migration note.
-2. Updating the consumers: `writing-project-notes`, `retrieving-project-notes`,
-   `scripts/scan_notes.py`, and `init-agent-harness`
-   (all of which still reference the three-type split).
+[`project-notes-schema.md`](./project-notes-schema.md) specifies the same
+**six-type, four-track** vocabulary and the fixed type→directory mapping
+(`proposal` → `proposed/`). Adopting the open track is a schema change:
+`project-notes/v3` adds the `proposal` type, the `proposed/` directory, the
+`sources.proposal` key, and the rule that `proposal` notes carry no `commits` and
+may set `updated:` while open. The consumers — `writing-project-notes`,
+`retrieving-project-notes`, `scripts/scan_notes.py`, and `init-agent-harness` —
+must stay in step with this document.

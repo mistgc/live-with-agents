@@ -20,6 +20,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── retrieving-project-notes/    # Retrieve notes: scan frontmatter, then read only the relevant ones
 │   ├── restate/                     # Restate the user's intent in the agent's own words (pre-flight alignment)
 │   ├── writing-agent-rules/         # Turn a stated constraint into a scoped, checkable rule
+│   ├── vizit/                       # Draw grounded charts, flowcharts, and architecture diagrams
 │   └── devfeat/                     # (placeholder) guided feature development
 ├── awesome-skills/                  # Curated third-party skill collections (submodules)
 │   └── obsidian-skills/             #   Obsidian skills by kepano (github.com/kepano/obsidian-skills)
@@ -108,6 +109,14 @@ The schema is versioned (`agent-rules/v1`, see `docs/agent-rules-schema.md`, bun
 A **pre-flight alignment** skill: it reconstructs the user's *intent* - the outcome they want - from the whole conversation and states it back in the agent's own words before any work begins. Two properties are enforced: the restatement is a **paraphrase** (never the request echoed back), and it is built from **all the context** (earlier turns, corrections, rejections, attached files, repo state), not just the latest message.
 
 The output leads with a one-sentence "You want X so that Y" and adds, only when the request warrants it, the deliverable, boundaries, **labeled assumptions**, and the one to three open questions whose answers would actually change the work. It marks the seam between what the user explicitly said and what the agent inferred, and it pauses instead of proceeding when a surfaced contradiction or missing fact would change what gets built. It triggers both on explicit requests ("restate my intent", "用自己的话复述一下我的意图") and as a checkpoint before ambiguous, multi-turn, or irreversible work.
+
+### `skills/vizit`
+
+A **context-grounded visualization** skill for charts, plots, flowcharts, pipelines, and architecture diagrams. It starts by reading the project — entry points, manifests, schemas, datasets, existing figures — and writes a small spec that traces every node, edge, and number to a source, so the figure describes the system that exists rather than a plausible generic one. Where the structure is derivable (imports, routes, migrations, DAG configs), it generates the diagram from that source of truth instead of hand-listing boxes.
+
+It then picks the medium by delivery surface: **Mermaid** for Markdown/README diagrams, **draw.io XML** when a human will keep editing or layout must be exact, **Python** (matplotlib/seaborn/plotly/graphviz) for data-driven and publication figures, and **JS/TS** (hand-authored SVG, ECharts, Chart.js, Vega-Lite, D3) for browser and interactive output. Four bundled cheatsheets carry version-specific syntax, styling defaults, CJK font handling, export pipelines, and failure modes. The skill deliberately ships **no `scripts/` directory**: the drawing code must be authored against the project's own data, terminology, and conventions rather than a generic renderer.
+
+It ends by rendering the artifact, inspecting the result for clipped labels, overlaps, tofu glyphs, and data mismatches, and delivering the visual together with its re-runnable source, the exact regeneration command, the files it was grounded in, and any stated assumptions.
 
 ## Versioning
 

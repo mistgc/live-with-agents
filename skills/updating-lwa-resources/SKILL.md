@@ -1,6 +1,6 @@
 ---
 name: updating-lwa-resources
-description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list with backups. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (use apply-into-proj) and not for browsing the repository.
+description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list with backups. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (follow the LWA apply runbook, docs/apply-into-proj.md) and not for browsing the repository.
 disable-model-invocation: true
 ---
 
@@ -59,7 +59,8 @@ Use it when the user says things like:
 
 Do **not** use it:
 
-- for the initial apply into a project - use `apply-into-proj`;
+- for the initial apply into a project - follow the LWA apply runbook
+  (`docs/apply-into-proj.md`);
 - to browse or review the LWA repository without touching the project;
 - to update user-authored skills that merely live under `.agents/skills/`;
 - automatically at session start, on a timer, or as a side effect of another
@@ -121,9 +122,10 @@ the user asks to proceed.
 - Because the marker is inside the skill directory, exclude it from resource
   comparison and preserve it when `updating-lwa-resources` itself is updated
   (see [Step 6.2](#62-replace-merge-add-or-remove)).
-- `apply-into-proj` ignores this marker when comparing a skill and preserves it
-  across copy-mode updates. `--link` mode cannot carry a project-specific marker
-  without writing into the linked source checkout; do not use it for this skill.
+- The LWA installer (`apply_into_proj.py`) ignores this marker when comparing
+  a skill and preserves it across copy-mode updates. `--link` mode cannot carry
+  a project-specific marker without writing into the linked source checkout; do
+  not use it for this skill.
 - A legacy `<project>/.agents/.version` from an earlier revision is **not** this
   marker. Do not read it as the current version or overwrite it. Report it; if
   the user wants to migrate, audit first, write `$MARKER`, and remove the legacy
@@ -282,7 +284,7 @@ differences as **review-only**; if the user wants them migrated, use
 `init-agent-harness`.
 
 If there is no `.agents/skills/` directory at all, there are no LWA skills to
-update. Stop and suggest `apply-into-proj`.
+update. Stop and point to the LWA apply runbook (`docs/apply-into-proj.md`).
 
 ### 3. Download the latest snapshot
 
@@ -756,6 +758,6 @@ path and ask the user.
 ## References
 
 - Live with Agents: <https://github.com/mistgc/live-with-agents>
-- Apply runbook: `docs/apply-into-proj.md` in the LWA repository
-- Apply skill: `skills/apply-into-proj/SKILL.md`
+- Apply runbook (read directly, never installed):
+  <https://github.com/mistgc/live-with-agents/blob/main/docs/apply-into-proj.md>
 - Agent Skills specification: <https://agentskills.io/specification>

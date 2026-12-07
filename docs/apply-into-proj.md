@@ -1,16 +1,19 @@
 # Applying Live with Agents into a Project
 
 - **Status:** ready
-- **Date:** 2026-12-04
+- **Date:** 2026-12-07
 - **Audience:** any coding agent that can read files and run shell commands
 - **Purpose:** apply this repository's project-local agent resources (currently skills) into the current project's `.agents/` harness
-- **Companion skill:** [`../skills/apply-into-proj/SKILL.md`](../skills/apply-into-proj/SKILL.md)
 - **Installer:** [`../scripts/apply_into_proj.py`](../scripts/apply_into_proj.py)
 - **Repository:** <https://github.com/mistgc/live-with-agents>
+- **Not a skill:** this runbook is read directly from the repository. Do not copy it into a project as a skill.
 
-**How to use this document:** give this path to an agent, or say:
+**How to use this document:** give this path or URL to an agent, or say:
 
-> “Read `docs/apply-into-proj.md` and apply live-with-agents to this project.”
+> “Read https://github.com/mistgc/live-with-agents/blob/main/docs/apply-into-proj.md and apply live-with-agents to this project.”
+
+The document is self-contained. It is intentionally **not** shipped as a skill,
+so running it never leaves a copy of the runbook in the target project.
 
 > **Agent note**
 >
@@ -88,8 +91,6 @@ printf '%s\n' "$PROJECT_ROOT"
 <project>/
 ├── .agents/
 │   ├── skills/                         # project-local resources
-│   │   ├── apply-into-proj/
-│   │   │   └── SKILL.md
 │   │   ├── writing-agent-rules/
 │   │   │   ├── SKILL.md
 │   │   │   ├── references/
@@ -136,7 +137,6 @@ Self-authored skills (`skills/`):
 
 | Skill | Purpose | Manual-only |
 |---|---|---|
-| `apply-into-proj` | Apply this repository into a project | **yes** |
 | `restate` | Restate the user's intent before acting | no |
 | `document-translator` | Create language-suffixed Markdown translations | no |
 | `conventional-commit` | Write Conventional Commits messages | no |
@@ -152,6 +152,12 @@ Third-party collection (`awesome-skills/obsidian-skills/skills/`):
 - `defuddle`, `json-canvas`, `obsidian-bases`, `obsidian-cli`,
   `obsidian-markdown`.
 
+> **Removed skill.** `apply-into-proj` is no longer a skill; this runbook
+> replaces it and is never installed. A project that still has
+> `.agents/skills/apply-into-proj/` from an earlier revision can treat it as an
+> upstream-removed resource: report it, and delete it only with explicit user
+> approval. Do not remove it during a normal apply.
+
 ### 3.3 Profiles
 
 Profiles are computed from the scanned catalog:
@@ -159,9 +165,9 @@ Profiles are computed from the scanned catalog:
 | Profile | Selection | Current Count |
 |---|---|---|
 | `recommended` | self-authored skills that are not manual-only | 7 |
-| `all` | all self-authored skills | 10 |
+| `all` | all self-authored skills | 9 |
 | `third-party` | all skills under `awesome-skills/*/skills/` | 5 |
-| `everything` | every discovered skill | 15 |
+| `everything` | every discovered skill | 14 |
 
 Use `--skills a,b,c` for an exact set. The source checkout is authoritative; the
 counts above are examples, not installer constants.
@@ -376,7 +382,7 @@ echo "Claude skills link OK"
 Do not replace the directory. Link only missing skills:
 
 ```sh
-for name in apply-into-proj init-agent-harness updating-lwa-resources \
+for name in init-agent-harness updating-lwa-resources \
             restate document-translator conventional-commit \
             writing-quality-contract writing-project-notes \
             retrieving-project-notes writing-agent-rules
@@ -574,7 +580,6 @@ Applied (7):
 - writing-agent-rules
 
 Not applied:
-- apply-into-proj (manual-only; apply with --profile all or by name)
 - init-agent-harness (manual-only; apply with --profile all or by name)
 - awesome-skills/obsidian-skills (third-party; apply with --profile third-party)
 

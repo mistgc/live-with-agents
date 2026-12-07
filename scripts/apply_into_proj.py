@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Apply live-with-agents resources into a project's local agent directory.
 
+Runbook: docs/apply-into-proj.md. It is read directly from the repository and
+is not itself an installable skill.
+
 The source checkout is scanned; resource names are not hardcoded. Today the only
 resource kind is Skills: every directory containing SKILL.md under skills/
 (self-authored) or awesome-skills/*/skills/ (third-party collections).

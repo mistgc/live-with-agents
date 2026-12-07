@@ -11,7 +11,6 @@ A personal collection of reusable **agent Skills** for working and living with c
 .
 ├── .lwa-version                    # LWA resource version, read by updating-lwa-resources
 ├── skills/                          # Self-authored agent skills
-│   ├── apply-into-proj/             # Apply this repo's resources into a project-local .agents/ harness
 │   ├── updating-lwa-resources/      # Check and update LWA resources already applied to a project
 │   ├── init-agent-harness/          # Bootstrap a project's agent-document workflow
 │   ├── document-translator/         # Markdown EN/ZH document translator skill
@@ -34,18 +33,20 @@ A personal collection of reusable **agent Skills** for working and living with c
 Paste the line below to any AI agent as-is:
 
 ```text
-Install skills from https://github.com/mistgc/live-with-agents into this project's project-level skills dir by following its documented runbook: dry-run first, no overwrite, no commit, then report.
+Read https://github.com/mistgc/live-with-agents/blob/main/docs/apply-into-proj.md and apply live-with-agents into this project's project-level skills dir by following that runbook: dry-run first, no overwrite, no commit, then report.
 ```
+
+## Applying into a project (runbook, not a skill)
+
+The project-local apply is a **runbook, not a skill**. It lives at [`docs/apply-into-proj.md`](docs/apply-into-proj.md) and is read directly from this repository (or its URL) when needed, so applying this repository never leaves a copy of the apply procedure in the target project's `.agents/skills/`.
+
+The runbook scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/` with [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py). It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. It covers conflict handling, Claude Code compatibility, verification, update, and uninstall. To include the manual-only skills, pass `--profile all`; the apply runbook itself is never installed.
 
 ## Skills
 
-### `skills/apply-into-proj`
-
-A **manual-only, project-local application** skill: it scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/`. It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. Apply it with `--profile all` or by name. The detailed runbook is [`docs/apply-into-proj.md`](docs/apply-into-proj.md); the installer is [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py).
-
 ### `skills/updating-lwa-resources`
 
-A **manual-only update** skill for projects that already contain LWA resources. It reads the project marker `.lwa-version` inside the installed `updating-lwa-resources` skill directory and fetches the latest version from this repository's root `.lwa-version`; equal versions mean the project needs no update. When stale, it downloads the latest resources into an isolated temp directory, lets the agent compare and explain every difference — including local customizations, new upstream skills, removed skills, and third-party collections — and applies only the user-approved change list with backups. The comparison is agent judgment, not a fixed diff script; the bundled scripts only download a verified snapshot and clean it up. Cleanup is a separate destructive step: the exact path and contents are listed first and deleted only after the user explicitly confirms with `--yes`. This is not the initial apply path — use `apply-into-proj` for that.
+A **manual-only update** skill for projects that already contain LWA resources. It reads the project marker `.lwa-version` inside the installed `updating-lwa-resources` skill directory and fetches the latest version from this repository's root `.lwa-version`; equal versions mean the project needs no update. When stale, it downloads the latest resources into an isolated temp directory, lets the agent compare and explain every difference — including local customizations, new upstream skills, removed skills, and third-party collections — and applies only the user-approved change list with backups. The comparison is agent judgment, not a fixed diff script; the bundled scripts only download a verified snapshot and clean it up. Cleanup is a separate destructive step: the exact path and contents are listed first and deleted only after the user explicitly confirms with `--yes`. This is not the initial apply path — follow the [apply runbook](docs/apply-into-proj.md) for that.
 
 ### `skills/init-agent-harness`
 
@@ -112,10 +113,10 @@ The output leads with a one-sentence "You want X so that Y" and adds, only when 
 
 The repository root `.lwa-version` is the source of truth for the LWA resource version. Consuming projects record the version they were last reconciled against in `.lwa-version` inside the installed `updating-lwa-resources` skill directory, normally `.agents/skills/updating-lwa-resources/.lwa-version` (or the project's equivalent skill root, for example `skills/updating-lwa-resources/.lwa-version`).
 
-An initial `apply-into-proj` does not write the marker. A project set up before versioning, or applied without a marker, has an **unknown** local version; the first run of `updating-lwa-resources` performs a full audit and can establish the marker after the user approves the result. This is deliberate: only a run that has actually inspected every present LWA resource should claim a version. The installer ignores the marker when comparing skills and preserves it across copy-mode updates of the `updating-lwa-resources` directory.
+An initial apply through the runbook does not write the marker. A project set up before versioning, or applied without a marker, has an **unknown** local version; the first run of `updating-lwa-resources` performs a full audit and can establish the marker after the user approves the result. This is deliberate: only a run that has actually inspected every present LWA resource should claim a version. The installer ignores the marker when comparing skills and preserves it across copy-mode updates of the `updating-lwa-resources` directory.
 
 - **Bump `.lwa-version` in the same change** as any resource change that a consuming project should receive: a skill addition or update, a bundled reference or script change, or a change to the resource layout.
-- Use semantic versioning: **major** for removing or renaming a skill / a breaking change to a skill's contract, **minor** for a new skill or a meaningful behavior update, **patch** for non-behavioral fixes such as typos or broken links.
+- Use semantic versioning: **major** for removing or renaming a skill / a breaking change to a skill's contract, **minor** for a new skill or a meaningful behavior update, **patch** for non-behavioral fixes such as typos or broken links. Before `1.0.0`, a breaking resource change bumps the **minor** component instead (the `0.1.0 → 0.2.0` schema break is the precedent).
 - Tag releases as `vX.Y.Z` when possible. The update skill's downloader prefers the matching tag and falls back to the default branch, always verifying the downloaded `.lwa-version` matches the requested version.
 - If a resource changes without a version bump, `updating-lwa-resources` will treat the project as current and skip the change. The version bump is part of shipping the change.
 
@@ -137,7 +138,7 @@ git submodule update --init --recursive
 
 To reuse a skill in your own agent project, copy its folder (e.g. `skills/restate/`) into your project's `.agents/skills/` directory — most follow the [Agent Skills specification](https://agentskills.io/specification) and work across skills-compatible agents.
 
-For an agent-executed, project-local apply (including conflict handling and Claude Code compatibility), use the runbook [`docs/apply-into-proj.md`](docs/apply-into-proj.md). The installer handles `.agents/skills/`; the runbook additionally covers the optional `.claude/skills/` mirror:
+For an agent-executed, project-local apply (including conflict handling and Claude Code compatibility), use the runbook [`docs/apply-into-proj.md`](docs/apply-into-proj.md). The runbook is read from this repository rather than installed, so the target project does not receive an `apply-into-proj` skill. Existing projects that still have `.agents/skills/apply-into-proj/` from an earlier revision should treat it as an upstream-removed resource; `updating-lwa-resources` reports it and deletes it only with explicit approval. The installer handles `.agents/skills/`; the runbook additionally covers the optional `.claude/skills/` mirror:
 
 ```sh
 python scripts/apply_into_proj.py --project /path/to/project --dry-run

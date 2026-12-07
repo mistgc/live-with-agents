@@ -1,6 +1,6 @@
 ---
 name: init-agent-harness
-description: Use when the user asks to set up, refresh, audit, or migrate a project's agent harness: AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs incl. proposals/, typed notes/ under implemented/deprecated/fixed/rejected/proposed/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
+description: Use when the user asks to set up, refresh, audit, or migrate a project's agent harness - AGENTS.md output-constraint rules, a .agents/ scaffold (git-ignored local/ working docs incl. proposals/, typed notes/ under implemented/deprecated/fixed/rejected/proposed/archived, and scoped rules/), plus notes and rules READMEs that link the bundled reference docs. It audits the project against a fixed conformance checklist first, reports gaps by location, and asks the user to approve a tiered migration plan before writing; a conformant project is reported and left unchanged. Rule files themselves are authored by the writing-agent-rules skill, installed alongside.
 ---
 
 # Init Agent Harness

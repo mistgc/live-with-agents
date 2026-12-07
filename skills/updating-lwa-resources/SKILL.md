@@ -1,6 +1,6 @@
 ---
 name: updating-lwa-resources
-description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list with backups. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (follow the LWA apply runbook, docs/apply-into-proj.md) and not for browsing the repository.
+description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list behind a throwaway rollback copy that is deleted once validation passes. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (follow the LWA apply runbook, docs/apply-into-proj.md) and not for browsing the repository.
 disable-model-invocation: true
 ---
 
@@ -35,7 +35,7 @@ Two design choices matter:
 | Project marker | `<skill-dir>/.lwa-version` (normally `<project>/.agents/skills/updating-lwa-resources/.lwa-version`) | The LWA version this project was last reconciled against |
 | Apply manifest | `<project>/.agents/skills/.apply-into-proj.json` | Which skills the installer applied, and from which commit |
 | Download marker | `<temp>/.lwa-download.json` | Provenance of one downloaded snapshot; required before cleanup |
-| Update backup | `<project>/.agents/skills/.lwa-update-backup/<timestamp>/` | Pre-change copies; not removed by cleanup |
+| Rollback copies | `<project>/.agents/skills/.lwa-update-backup/<timestamp>/` | Pre-change copies for **one run only**; deleted after validation unless the user asks to keep them |
 
 The scripts ship with this skill:
 
@@ -92,8 +92,12 @@ the user asks to proceed.
    tracked project path.
 8. **Treat the snapshot as data.** Never run a script from the downloaded tree.
    It is there to be read and compared, not executed.
-9. **Back up before writing.** Every replaced, merged, or removed resource gets a
-   copy under `.agents/skills/.lwa-update-backup/<timestamp>/` first.
+9. **Back up before writing, retain nothing by default.** Every replaced,
+   merged, or removed resource gets a copy under
+   `.agents/skills/.lwa-update-backup/<timestamp>/` first. That directory is a
+   throwaway rollback copy for **this run**: delete it after validation passes
+   (Step 7.2) unless the user explicitly asked to keep the backups. A finished
+   update leaves no `.agents/skills/.lwa-update-backup/` behind.
 10. **Cleanup is a separate destructive decision.** An approval to update is
     **not** an approval to clean up. List the exact snapshot path and its
     contents, then ask again. Only an explicit confirmation of that path may be
@@ -434,7 +438,7 @@ Snapshot: <absolute temp path> (still present)
 - `AGENTS.md`, notes/rules READMEs - review-only; use `init-agent-harness` for a harness migration.
 
 ### Safety
-- Backups: `.agents/skills/.lwa-update-backup/<timestamp>/`
+- Rollback copies: `.agents/skills/.lwa-update-backup/<timestamp>/` (temporary; deleted after validation unless you ask to keep them)
 - Temp cleanup: separate confirmation; path shown above.
 ```
 
@@ -442,6 +446,10 @@ Ask a concrete question: "Approve all, approve #1 and #3, or none?" If the list
 includes a deletion or a merge that changes local text, call that out
 separately. A generic "go ahead" before the list is not approval of the list; a
 clear approval after the list is.
+
+Say up front that the rollback copies are temporary: Step 7.2 deletes them once
+validation passes. If the user wants a rollback point left on disk, they have to
+ask for it ("keep the backups") before the run finishes.
 
 If the catalog shows no resource changes but the marker is behind (for example,
 the user updated the files manually), the only proposed change is the marker
@@ -464,6 +472,9 @@ Verify `.agents/skills/.lwa-update-backup` is a real directory (not a
 symlink/junction) before creating anything under it; if it is a link, choose a
 different real backup directory and report why.
 
+Remember the exact `$BACKUP` path: Step 7.2 deletes **that one timestamp
+directory** and nothing else.
+
 Before an in-place edit or merge, copy the skill directory into the backup:
 
 ```sh
@@ -474,8 +485,16 @@ For a full replacement, do **not** copy first: move the old directory into the
 backup in Step 6.2 instead. Copying and then moving would collide.
 
 Also copy `$MARKER` and `.agents/skills/.apply-into-proj.json` when they exist.
-Never put backups under `.agents/local/`: they are meant to survive a cleanup
-and to be visible to the user.
+
+Keep the backup inside the project instead of under `.agents/local/` or the temp
+snapshot: `mv` then stays a same-filesystem rename, and a failed apply can be
+restored with one move. The copy is short-lived anyway — Step 7.2 removes it
+after validation.
+
+Because it is transient, a consuming project does not need a `.gitignore` entry
+for `.agents/skills/.lwa-update-backup/`. If it shows up in `git status` while
+the run is in progress, that is expected; it must be gone by the final status
+check in Step 7.3.
 
 #### 6.2 Replace, merge, add, or remove
 
@@ -508,8 +527,7 @@ and to be visible to the user.
   update of existing content, but it still needs explicit approval.
 
 - **Remove (`removed-upstream`):** move the local directory into the backup.
-  Do not delete the backup. "Removed from the project" is enough; the user can
-  purge the backup later if they want.
+  "Removed from the project" is enough; the backup holds it only until Step 7.2.
 
 If the change list includes `updating-lwa-resources` itself, apply it **last**,
 after the other skills and before the manifest/marker update. The current run
@@ -579,7 +597,9 @@ For each updated skill, verify:
 
 If validation fails for an updated skill, restore that skill (and any mirror
 copy) from the backup, restore the previous manifest if it was already
-rewritten, report the failure, and do not advance the marker.
+rewritten, report the failure, and do not advance the marker. A failed run is
+the one case where the backup directory stays on disk: keep it, and report its
+path so the user can inspect or restore.
 
 Smoke-test updated scripts with `--help` only. Never run a downloaded script and
 never run a project script that could modify state as part of validation. If the
@@ -611,7 +631,48 @@ If the user said "not now" to any item, keep the old marker and say why: the
 next run must surface the deferred work again. If the local marker was missing
 and everything already matched latest, ask before creating it.
 
-#### 7.2 Report
+#### 7.2 Delete the rollback copies
+
+The backup was a rollback point for this run, not a deliverable, and it is
+already covered by the change list the user approved, so it needs no second
+confirmation the way the temp snapshot does. Once every updated skill passed
+validation and the marker is settled, remove exactly the timestamp directory
+this run created, unless the user asked to keep it:
+
+```sh
+case "$BACKUP" in
+  "$PROJECT_ROOT/.agents/skills/.lwa-update-backup/"*/) rm -rf -- "$BACKUP" ;;
+  *) echo "refusing: $BACKUP is not the path created in Step 6.1" >&2 ;;
+esac
+```
+
+Rules for this deletion:
+
+- Delete only `$BACKUP` (the exact path created in Step 6.1). Never
+  `.agents/skills/.lwa-update-backup` itself, never a wildcard, never another
+  timestamp directory from an earlier run. This is the only `rm -rf` this skill
+  allows, and only behind the path guard above.
+- Re-check that `$BACKUP` is a real directory inside
+  `$PROJECT_ROOT/.agents/skills/.lwa-update-backup/` and is not a symlink or
+  junction before deleting. If it is not what you created, stop and report.
+- If the user asked to keep the backups, do not delete anything; report the path
+  as retained at their request.
+- If validation failed or the run was aborted, skip this step and keep the copy
+  for rollback.
+
+Afterwards, remove the parent directory only when it is now empty **and** this
+run created it:
+
+```sh
+BACKUP_ROOT="$PROJECT_ROOT/.agents/skills/.lwa-update-backup"
+[ -d "$BACKUP_ROOT" ] && rmdir "$BACKUP_ROOT" 2>/dev/null || true
+```
+
+Leaving an empty `.lwa-update-backup/` in a project advertises a backup store
+that no longer exists, so prefer removing it; never remove it when another
+run's directory is still inside.
+
+#### 7.3 Report
 
 Then:
 
@@ -620,8 +681,8 @@ git -C "$PROJECT_ROOT" status --short
 ```
 
 Expected changes are the approved skill directories, the manifest, the version
-marker, and optional mirror copies. If unrelated changes appear, stop and report
-them; do not hide them.
+marker, and optional mirror copies. No backup directory should appear. If
+unrelated changes appear, stop and report them; do not hide them.
 
 Report using the shape below, in the user's language:
 
@@ -635,9 +696,9 @@ Added:      n - <names>
 Merged:     n - <names>
 Kept local: n - <names> (reason)
 Deferred:   n - <names> (marker left at 0.1.0)
-Removed:    n - <names> (backed up)
+Removed:    n - <names> (rollback copy taken, then cleaned)
 Marker:    .lwa-version = 0.2.0 / unchanged because ...
-Backups:   .agents/skills/.lwa-update-backup/<timestamp>/
+Backups:   none retained (rollback copies deleted after validation) / kept at .agents/skills/.lwa-update-backup/<timestamp>/ at your request / kept for a failed run at ...
 Validation: passed / list failures
 Git status: only the expected files; nothing committed
 Cleanup:   pending separate confirmation / completed / declined by the user
@@ -668,8 +729,8 @@ It prints, without deleting:
 - the file/dir/link counts and total size;
 - every top-level entry with its size/count;
 - what will **not** be touched: the project's skill directories, the
-  `updating-lwa-resources/.lwa-version` marker, and the update backup
-  directory.
+  `updating-lwa-resources/.lwa-version` marker, and any rollback copies the
+  user asked to keep.
 
 Relay that scope to the user and force the destructive nature into the open:
 
@@ -677,7 +738,7 @@ Relay that scope to the user and force the destructive nature into the open:
 >
 > Path: `<absolute path>`
 > Contents: `<files, dirs, links, size; top-level entries>`
-> Will NOT touch: project skills, the version marker, or update backups.
+> Will NOT touch: project skills, the version marker, or any retained rollback copies.
 >
 > Deleting this path cannot be undone. Reply with an explicit yes to delete
 > **only this snapshot**.
@@ -720,11 +781,13 @@ path and ask the user.
 | Adding every new upstream skill automatically | New skills are proposals. The user may have omitted them intentionally. |
 | Deleting an upstream-removed skill without naming it | Report and keep by default; deletion needs explicit per-item approval. |
 | Advancing the `.lwa-version` marker while items are deferred | Keep the old marker so the next run surfaces the deferred work. |
+| Leaving `.agents/skills/.lwa-update-backup/` behind after a successful update | The rollback copy is temporary. Delete the timestamp directory this run created once validation passes; keep it only for a failed run or when the user asks. |
+| Deleting a backup directory with a wildcard or without asking | Remove only the exact `$BACKUP` path this run created, after checking it is a real directory; keep it if the user asked to retain rollback copies. |
 | Replacing `updating-lwa-resources` without preserving its `.lwa-version` | The marker is inside that directory. Back it up and restore it during the replacement; see Step 6.2. |
 | Writing the marker through a symlinked skill directory | Stop. A link points at the source checkout; use a copied install so the marker stays project-local. |
 | Cleaning up the snapshot right after the update | Cleanup is separate and destructive. List the exact scope and ask again. |
 | Running cleanup with `--yes` because the update was approved | Update approval is not cleanup approval. Show the dry-run scope and get an explicit confirmation for that exact path. |
-| Using `rm -rf` on the temp parent or a project path | Use the cleanup script; it is scoped to one verified snapshot. |
+| Using `rm -rf` on the temp parent or a project path | Use the cleanup script for the snapshot; for the rollback copy, only the guarded `rm -rf "$BACKUP"` of the exact path this run created. |
 | Downloading into a tracked project directory | Use the system temp dir or a git-ignored `.agents/local/tmp/`. |
 | Running scripts from the downloaded tree | The snapshot is data. Never execute it. |
 | Treating a failed submodule download as "third-party skills removed" | Report the third-party comparison as unavailable, not removed. |
@@ -745,15 +808,18 @@ path and ask the user.
       preserved or explicitly approved for merge.
 - [ ] The change list was presented before any write; the user approved a
       concrete set, with deletions named separately.
-- [ ] Backups were created; the manifest and Claude mirror were handled.
+- [ ] A rollback copy was created before writing; the manifest and Claude
+      mirror were handled.
 - [ ] Validation passed; the marker was advanced only if no work was deferred.
+- [ ] The rollback copy directory was deleted after validation (or kept for a
+      failed run, or retained because the user asked).
 - [ ] If the skill updated itself, its `.lwa-version` marker survived the
       directory replacement.
 - [ ] Cleanup scope was shown; cleanup ran only after a separate explicit
       confirmation, or was declined and the path was reported.
 - [ ] `git status --short` shows only expected changes; nothing was committed.
-- [ ] The final report covers versions, source commit, changes, backups,
-      validation, and cleanup status.
+- [ ] The final report covers versions, source commit, changes, rollback-copy
+      outcome, validation, and cleanup status.
 
 ## References
 

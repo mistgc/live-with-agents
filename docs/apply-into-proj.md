@@ -144,7 +144,7 @@ Self-authored skills (`skills/`):
 | `writing-project-notes` | File concluded work as typed project notes | no |
 | `retrieving-project-notes` | Scan note frontmatter, then read relevant notes | no |
 | `writing-agent-rules` | Turn constraints into scoped, checkable rules | no |
-| `updating-lwa-resources` | Check and update LWA resources already in a project | **yes** |
+| `updating-lwa-resources` | Check and update LWA resources already in a project | no |
 | `init-agent-harness` | Audit and scaffold the `.agents/` harness | no |
 
 Third-party collection (`awesome-skills/obsidian-skills/skills/`):
@@ -164,7 +164,7 @@ Profiles are computed from the scanned catalog:
 
 | Profile | Selection | Current Count |
 |---|---|---|
-| `recommended` | self-authored skills that are not manual-only | 8 |
+| `recommended` | self-authored skills that are not manual-only | 9 |
 | `all` | all self-authored skills | 9 |
 | `third-party` | all skills under `awesome-skills/*/skills/` | 5 |
 | `everything` | every discovered skill | 14 |
@@ -570,7 +570,7 @@ Source: https://github.com/mistgc/live-with-agents @ <commit>
 Target: .agents/skills/
 Manifest: .agents/skills/.apply-into-proj.json
 
-Applied (8):
+Applied (9):
 - restate
 - document-translator
 - conventional-commit
@@ -579,12 +579,13 @@ Applied (8):
 - retrieving-project-notes
 - writing-agent-rules
 - init-agent-harness
+- updating-lwa-resources
 
 Not applied:
 - awesome-skills/obsidian-skills (third-party; apply with --profile third-party)
 
 Claude compatibility: not used / .claude/skills -> ../.agents/skills
-Validation: 8/8 skills valid; bundled references/scripts present
+Validation: 9/9 skills valid; bundled references/scripts present
 Git status: new files, not committed
 ```
 

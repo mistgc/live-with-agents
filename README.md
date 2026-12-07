@@ -40,13 +40,13 @@ Read https://github.com/mistgc/live-with-agents/blob/main/docs/apply-into-proj.m
 
 The project-local apply is a **runbook, not a skill**. It lives at [`docs/apply-into-proj.md`](docs/apply-into-proj.md) and is read directly from this repository (or its URL) when needed, so applying this repository never leaves a copy of the apply procedure in the target project's `.agents/skills/`.
 
-The runbook scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/` with [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py). It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. It covers conflict handling, Claude Code compatibility, verification, update, and uninstall. To include the manual-only skills, pass `--profile all`; the apply runbook itself is never installed.
+The runbook scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/` with [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py). It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. It covers conflict handling, Claude Code compatibility, verification, update, and uninstall. `--profile all` selects every self-authored skill; the apply runbook itself is never installed.
 
 ## Skills
 
 ### `skills/updating-lwa-resources`
 
-A **manual-only update** skill for projects that already contain LWA resources. It reads the project marker `.lwa-version` inside the installed `updating-lwa-resources` skill directory and fetches the latest version from this repository's root `.lwa-version`; equal versions mean the project needs no update. When stale, it downloads the latest resources into an isolated temp directory, lets the agent compare and explain every difference — including local customizations, new upstream skills, removed skills, and third-party collections — and applies only the user-approved change list behind a temporary rollback copy that is deleted after validation passes. The comparison is agent judgment, not a fixed diff script; the bundled scripts only download a verified snapshot and clean it up. Cleanup is a separate destructive step: the exact path and contents are listed first and deleted only after the user explicitly confirms with `--yes`. This is not the initial apply path — follow the [apply runbook](docs/apply-into-proj.md) for that.
+A skill that updates LWA resources already present in a project. It reads the project marker `.lwa-version` inside the installed `updating-lwa-resources` skill directory and fetches the latest version from this repository's root `.lwa-version`; equal versions mean the project needs no update. When stale, it downloads the latest resources into an isolated temp directory, lets the agent compare and explain every difference — including local customizations, new upstream skills, removed skills, and third-party collections — and applies only the user-approved change list behind a temporary rollback copy that is deleted after validation passes. The comparison is agent judgment, not a fixed diff script; the bundled scripts only download a verified snapshot and clean it up. Cleanup is a separate destructive step: the exact path and contents are listed first and deleted only after the user explicitly confirms with `--yes`. This is not the initial apply path — follow the [apply runbook](docs/apply-into-proj.md) for that.
 
 ### `skills/init-agent-harness`
 
@@ -145,6 +145,6 @@ python scripts/apply_into_proj.py --project /path/to/project --dry-run
 python scripts/apply_into_proj.py --project /path/to/project
 ```
 
-The default `recommended` profile applies every self-authored skill that is not marked manual-only. Use `--profile all` to include manual-only skills such as `updating-lwa-resources`, and `--profile third-party` for the third-party collections.
+The default `recommended` profile applies every self-authored skill that is not marked manual-only; currently none are, so it matches `--profile all`. Use `--profile third-party` for the third-party collections.
 
-To update resources that are already in a project, use the manual-only [`skills/updating-lwa-resources`](skills/updating-lwa-resources/SKILL.md) skill. It checks the skill-local `.lwa-version` marker first and only downloads when the project is behind.
+To update resources that are already in a project, use the [`skills/updating-lwa-resources`](skills/updating-lwa-resources/SKILL.md) skill. It checks the skill-local `.lwa-version` marker first and only downloads when the project is behind.

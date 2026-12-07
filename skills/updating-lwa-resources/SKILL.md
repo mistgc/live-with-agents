@@ -1,7 +1,6 @@
 ---
 name: updating-lwa-resources
-description: MANUAL-ONLY skill. Do not auto-invoke. Use ONLY when the user directly asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list behind a throwaway rollback copy that is deleted once validation passes. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (follow the LWA apply runbook, docs/apply-into-proj.md) and not for browsing the repository.
-disable-model-invocation: true
+description: Use when the user asks to check for or update live-with-agents (LWA) resources already applied to this project - "check for LWA updates", "update the LWA skills here", "these LWA resources are stale". It reads the project marker .lwa-version inside the updating-lwa-resources skill directory, fetches the latest version from github.com/mistgc/live-with-agents, and stops immediately when they match. When stale, it downloads the latest resources to an isolated temp directory, has the agent compare and explain every difference (including local customizations) instead of trusting a fixed diff script, and applies only the user-approved change list behind a throwaway rollback copy that is deleted once validation passes. Temp cleanup is a separate destructive action: the exact path and contents are listed first and deleted only after the user explicitly confirms. Not for the initial apply (follow the LWA apply runbook, docs/apply-into-proj.md) and not for browsing the repository.
 ---
 
 # Updating LWA Resources
@@ -47,8 +46,10 @@ The scripts ship with this skill:
 
 ## When to Use
 
-**Manual-only - never auto-invoke.** This skill writes project resources and can
-delete a download directory, so it runs only when the user explicitly asks.
+**Writes project resources - never act on a guess.** This skill can replace files
+and delete a download directory, so a stale marker is a finding, not consent:
+do the read-only check when asked, and write nothing until the user has approved
+a concrete change list.
 
 Use it when the user says things like:
 
@@ -72,8 +73,9 @@ the user asks to proceed.
 
 ## Hard Rules
 
-1. **Manual trigger only.** Never run this skill unprompted. A project being
-   stale is not permission to update it.
+1. **No unprompted updates.** A project being stale is not permission to update
+   it. Run the check when asked and stop there; changing files needs the
+   approved change list from Rule 4.
 2. **Fetch the latest version every run.** Never rely on a cached version, the
    local snapshot, or the local marker as if it were the latest. If the fetch
    fails, stop and say so; a failed check is **not** "already up to date".
@@ -772,7 +774,7 @@ path and ask the user.
 
 | Mistake | Fix |
 |---|---|
-| Auto-running because the project "looks stale" | Manual-only. Wait for the user's explicit request. |
+| Auto-running an update because the project "looks stale" | A stale marker is a finding, not consent. Check when asked; wait for an approved change list before writing. |
 | Treating a failed version fetch as "up to date" | Stop and report the network failure. Never assume. |
 | Comparing version strings lexically | Compare major/minor/patch as integers. |
 | Downloading when the marker already equals latest | Equal means stop. No download, no diff, no cleanup. |
@@ -798,7 +800,8 @@ path and ask the user.
 
 ## Pre-Finish Checklist
 
-- [ ] The skill was manually triggered by an explicit user request.
+- [ ] The run was requested by the user, and nothing was updated without an
+      approved change list.
 - [ ] Latest `.lwa-version` was fetched fresh; failure was not treated as "current".
 - [ ] Local marker was read and classified; equal/ahead/malformed states stopped
       correctly.

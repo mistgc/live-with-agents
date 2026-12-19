@@ -21,6 +21,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── restate/                     # Restate the user's intent in the agent's own words (pre-flight alignment)
 │   ├── writing-agent-rules/         # Turn a stated constraint into a scoped, checkable rule
 │   ├── vizit/                       # Draw grounded charts, flowcharts, and architecture diagrams
+│   ├── swarm/                       # Analyze intent, then fan work out to parallel subagents
 │   └── devfeat/                     # (placeholder) guided feature development
 ├── awesome-skills/                  # Curated third-party skill collections (submodules)
 │   └── obsidian-skills/             #   Obsidian skills by kepano (github.com/kepano/obsidian-skills)
@@ -117,6 +118,12 @@ A **context-grounded visualization** skill for charts, plots, flowcharts, pipeli
 It then picks the medium by delivery surface: **Mermaid** for Markdown/README diagrams, **draw.io XML** when a human will keep editing or layout must be exact, **Python** (matplotlib/seaborn/plotly/graphviz) for data-driven and publication figures, and **JS/TS** (hand-authored SVG, ECharts, Chart.js, Vega-Lite, D3) for browser and interactive output. Four bundled cheatsheets carry version-specific syntax, styling defaults, CJK font handling, export pipelines, and failure modes. The skill deliberately ships **no `scripts/` directory**: the drawing code must be authored against the project's own data, terminology, and conventions rather than a generic renderer.
 
 It ends by rendering the artifact, inspecting the result for clipped labels, overlaps, tofu glyphs, and data mismatches, and delivering the visual together with its re-runnable source, the exact regeneration command, the files it was grounded in, and any stated assumptions.
+
+### `skills/swarm`
+
+An **intent-first fan-out** skill for parallel subagent work. It first states the goal in one sentence — end state, deliverable, constraints, what "done" means — so the split serves the user's intent rather than the literal request.
+
+It then splits the goal into bounded, non-overlapping work items (preferring 2–5), briefs one subagent per item in a self-contained template, dispatches them in parallel, and collects the results. Subagent output is treated as a claim: results are checked against acceptance criteria, cross-checked, and verified with tests, commands, or diffs before being merged into one coherent deliverable. Concurrent writers are isolated to separate files or worktrees, dependent steps are chained rather than parallelized, and failures are reported rather than hidden.
 
 ## Versioning
 

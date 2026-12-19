@@ -95,6 +95,9 @@ printf '%s\n' "$PROJECT_ROOT"
 │   │   │   ├── SKILL.md
 │   │   │   ├── references/
 │   │   │   └── scripts/
+│   │   ├── updating-lwa-resources/
+│   │   │   ├── SKILL.md
+│   │   │   └── .lwa-version            # project marker (written by the installer)
 │   │   └── .apply-into-proj.json      # apply manifest (written by the installer)
 │   └── notes/  rules/  local/          # existing harness; do not touch
 └── .claude/
@@ -271,8 +274,12 @@ What the installer does:
 - `--update` replaces conflicts after backing them up to
   `.agents/skills/.apply-into-proj-backup/<timestamp>/<name>/`.
 - Copies whole directories, skipping `__pycache__`, `.pyc`, `.DS_Store`, `.git`.
-- Ignores `.lwa-version` when comparing a skill and carries it across copy-mode
-  replacements; it is the project marker owned by `updating-lwa-resources`.
+- Ignores `.lwa-version` when comparing skill content. After a clean apply or
+  update, if `updating-lwa-resources` is in the selected set, writes the source
+  checkout's root `.lwa-version` into
+  `.agents/skills/updating-lwa-resources/.lwa-version` so the skill can detect
+  when the project is outdated. The marker is not written when there are
+  conflicts, errors, or validation failures, or in `--link` mode.
 - Validates the applied copies again.
 - Writes `.agents/skills/.apply-into-proj.json` with source, commit, timestamp,
   profile, and the applied skill list.
@@ -300,7 +307,9 @@ for name in \
   writing-quality-contract \
   writing-project-notes \
   retrieving-project-notes \
-  writing-agent-rules
+  writing-agent-rules \
+  updating-lwa-resources \
+  init-agent-harness
 do
   src="$SRC/skills/$name"
   dst="$TARGET/$name"
@@ -316,6 +325,10 @@ do
     echo "applied    $name"
   fi
 done
+
+if [ -d "$TARGET/updating-lwa-resources" ]; then
+  cp "$SRC/.lwa-version" "$TARGET/updating-lwa-resources/.lwa-version"
+fi
 ```
 
 Windows PowerShell minimal version:
@@ -329,7 +342,8 @@ New-Item -ItemType Directory -Force $Target | Out-Null
 $Names = @(
   "restate", "document-translator", "conventional-commit",
   "writing-quality-contract", "writing-project-notes",
-  "retrieving-project-notes", "writing-agent-rules"
+  "retrieving-project-notes", "writing-agent-rules",
+  "updating-lwa-resources", "init-agent-harness"
 )
 
 foreach ($Name in $Names) {
@@ -341,6 +355,11 @@ foreach ($Name in $Names) {
     Copy-Item -Recurse -Force $From $To
     Write-Host "applied $Name"
   }
+}
+
+if (Test-Path (Join-Path $Target "updating-lwa-resources")) {
+  Copy-Item -Force (Join-Path $Src ".lwa-version") `
+    (Join-Path $Target "updating-lwa-resources\.lwa-version")
 }
 ```
 
@@ -540,6 +559,8 @@ git -C "$PROJECT_ROOT" status --short
 Expected changes:
 
 - new entries under `.agents/skills/`
+- `.agents/skills/updating-lwa-resources/.lwa-version` when that skill was
+  applied or updated in copy mode
 - an optional `.claude/skills` compatibility layer
 - `.agents/skills/.apply-into-proj.json`
 
@@ -626,8 +647,10 @@ was left untouched. Ask whether to `--update`, merge manually, or skip.
    ```
 
 `--update` moves old copies to
-`.agents/skills/.apply-into-proj-backup/<timestamp>/`. Replace the profile with
-the one actually used.
+`.agents/skills/.apply-into-proj-backup/<timestamp>/`. When the selected set
+includes `updating-lwa-resources` and the run is clean, it also rewrites that
+skill's `.lwa-version` marker to the new source version. Replace the profile
+with the one actually used.
 
 ### 8.2 Uninstall
 
@@ -687,6 +710,7 @@ manifest manually.
 - [ ] Existing differing skills were reported as conflicts, not overwritten
 - [ ] If Claude Code is used, `.claude/skills` is a directory and `SKILL.md` is readable
 - [ ] `--check` passes, or the manual verification passes
+- [ ] `updating-lwa-resources/.lwa-version` matches the source version when that skill was applied or updated in copy mode
 - [ ] `git status --short` contains only expected changes
 - [ ] The report includes source, commit, applied/skipped/conflict lists, and that nothing was committed
 

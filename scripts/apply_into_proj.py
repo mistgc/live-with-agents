@@ -12,9 +12,11 @@ Target: <project>/.agents/skills/<skill-name>/
 Default profile: self-authored skills not marked manual-only
 (disable-model-invocation: true).
 
-`.lwa-version` inside a skill directory is the project marker owned by the
-updating-lwa-resources skill. It is ignored for comparison and preserved across
-copy-mode updates.
+`.lwa-version` inside the installed updating-lwa-resources skill directory is
+the project marker. It is ignored when comparing skill content; after a clean
+apply or update the installer writes the source checkout's root `.lwa-version`
+into that marker so the skill can detect stale resources. `--link` mode does
+not write the marker.
 
 Profiles (discovered dynamically):
   recommended   self-authored skills that are not manual-only
@@ -56,6 +58,9 @@ SCHEMA = "apply-into-proj/v1"
 PROFILE_NAMES = ("recommended", "all", "third-party", "everything")
 IGNORE_DIRS = {"__pycache__", ".git"}
 IGNORE_FILES = {".DS_Store", ".lwa-version"}
+VERSION_FILE = ".lwa-version"
+UPDATE_SKILL = "updating-lwa-resources"
+VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 BUNDLED_PREFIXES = ("references/", "scripts/", "assets/")
 
@@ -371,6 +376,45 @@ def backup_skill(target: Path, backup_root: Path) -> Path:
     return destination
 
 
+def read_source_version(source_root: Path):
+    """Read the plain MAJOR.MINOR.PATCH version from the source checkout."""
+    path = source_root / VERSION_FILE
+    if not path.is_file():
+        return None
+    try:
+        version = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not VERSION_RE.fullmatch(version):
+        return None
+    return version
+
+
+def sync_lwa_marker(target_root: Path, version: str) -> str:
+    """Write the project marker into the installed update skill.
+
+    Returns one of: written, unchanged, missing, link, bad-marker.
+    """
+    skill_dir = target_root / UPDATE_SKILL
+    if is_link_like(skill_dir):
+        return "link"
+    if not (skill_dir / "SKILL.md").is_file():
+        return "missing"
+    marker = skill_dir / VERSION_FILE
+    if is_link_like(marker) or marker.is_dir():
+        return "bad-marker"
+    current = None
+    if marker.is_file():
+        try:
+            current = marker.read_text(encoding="utf-8").strip()
+        except OSError:
+            current = None
+    if current == version:
+        return "unchanged"
+    marker.write_text(version + "\n", encoding="utf-8")
+    return "written"
+
+
 def git_value(source: Path, *args: str):
     try:
         result = subprocess.run(
@@ -584,6 +628,10 @@ def main(argv: list) -> int:
             return 1
 
     target_root = project_root / TARGET_REL
+    selected_names = {skill.name for skill in selected}
+    lwa_version = (
+        read_source_version(source_root) if UPDATE_SKILL in selected_names else None
+    )
 
     if args.check:
         print("Project: %s" % project_root)
@@ -664,17 +712,17 @@ def main(argv: list) -> int:
                         link_skill(skill.path, target)
                     else:
                         copy_skill(skill.path, target)
-                        # The update skill stores its project marker inside its
-                        # own directory. A source copy does not carry one, so
-                        # carry the target's marker across the replacement.
-                        marker = backup / ".lwa-version"
+                        # Preserve the existing project marker across the
+                        # replacement as a fallback; a clean run rewrites it
+                        # from the source .lwa-version below.
+                        marker = backup / VERSION_FILE
                         if is_link_like(marker):
                             print(
                                 "WARNING: %s marker is a symlink; not preserving it"
                                 % skill.name
                             )
                         elif marker.is_file():
-                            shutil.copy2(marker, target / ".lwa-version")
+                            shutil.copy2(marker, target / VERSION_FILE)
                 except (OSError, ValueError):
                     # Do not leave the project without the skill it had before.
                     try:
@@ -737,6 +785,44 @@ def main(argv: list) -> int:
             print("Manifest: %s (%s)" % (target_root / MANIFEST_NAME, manifest_state))
         except OSError as exc:
             print("WARNING: could not write manifest: %s" % exc)
+
+    if UPDATE_SKILL in selected_names:
+        marker_path = target_root / UPDATE_SKILL / VERSION_FILE
+        if lwa_version is None:
+            print(
+                "WARNING: source %s is missing or malformed; %s was not written"
+                % (VERSION_FILE, marker_path)
+            )
+        elif actions["conflict"] or actions["error"] or validation_errors:
+            print(
+                "Marker: %s not updated (resolve conflicts/errors first)"
+                % marker_path
+            )
+        elif args.dry_run:
+            print("Marker: %s (would write %s)" % (marker_path, lwa_version))
+        else:
+            try:
+                state = sync_lwa_marker(target_root, lwa_version)
+            except OSError as exc:
+                print("WARNING: could not write marker %s: %s" % (marker_path, exc))
+            else:
+                if state in ("written", "unchanged"):
+                    print("Marker: %s (%s, %s)" % (marker_path, lwa_version, state))
+                elif state == "link":
+                    print(
+                        "WARNING: %s is a link; not writing marker into a linked checkout"
+                        % (target_root / UPDATE_SKILL)
+                    )
+                elif state == "bad-marker":
+                    print(
+                        "WARNING: %s is not a regular file; not overwriting marker"
+                        % marker_path
+                    )
+                else:
+                    print(
+                        "WARNING: %s is missing; marker was not written"
+                        % (target_root / UPDATE_SKILL)
+                    )
 
     print()
     print(

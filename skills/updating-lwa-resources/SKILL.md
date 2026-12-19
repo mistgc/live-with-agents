@@ -129,9 +129,11 @@ the user asks to proceed.
   comparison and preserve it when `updating-lwa-resources` itself is updated
   (see [Step 6.2](#62-replace-merge-add-or-remove)).
 - The LWA installer (`apply_into_proj.py`) ignores this marker when comparing
-  a skill and preserves it across copy-mode updates. `--link` mode cannot carry
-  a project-specific marker without writing into the linked source checkout; do
-  not use it for this skill.
+  skill content. On a clean apply or update that includes this skill in copy
+  mode, it writes the source checkout's root `.lwa-version` into this marker,
+  so a freshly installed project starts with a known local version. `--link`
+  mode cannot carry the marker without writing into the linked source checkout;
+  do not use it for this skill.
 - A legacy `<project>/.agents/.version` from an earlier revision is **not** this
   marker. Do not read it as the current version or overwrite it. Report it; if
   the user wants to migrate, audit first, write `$MARKER`, and remove the legacy

@@ -25,6 +25,6 @@ and conformance checks (R1–R16) live in
 
 | Rule | Modality | Scope | Statement |
 |---|---|---|---|
-| _(none yet)_ | | | |
+| [`bump-lwa-version`](bump-lwa-version.md) | `require` | `triggers=git-commit,answer` | Bump .lwa-version after every feature, bug fix, or other repo change — patch for fixes and small changes, minor for features, major only when the user explicitly asks |
 
 `always` means the rule has no `paths` and no `triggers` — it is global.

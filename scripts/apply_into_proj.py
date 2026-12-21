@@ -10,7 +10,10 @@ resource kind is Skills: every directory containing SKILL.md under skills/
 
 Target: <project>/.agents/skills/<skill-name>/
 Default profile: self-authored skills not marked manual-only
-(disable-model-invocation: true).
+(disable-model-invocation: true). Third-party skills under awesome-skills/
+are never installed by default: when they are discovered but not selected,
+the installer prints a notice listing them and how to opt in. Install them
+only when the user explicitly asks (--profile third-party or --skills).
 
 `.lwa-version` inside the installed updating-lwa-resources skill directory is
 the project marker. It is ignored when comparing skill content; after a clean
@@ -503,6 +506,28 @@ def print_catalog(skills: dict, source_root: Path) -> None:
             "  %-12s (%d): %s"
             % (profile, len(selected), ", ".join(skill.name for skill in selected))
         )
+    if any(skill.collection != "self" for skill in skills.values()):
+        print("\nNote: third-party skills under awesome-skills/ are NOT installed by default.")
+        print("      Install them only when the user explicitly asks, with --profile third-party.")
+
+
+def print_third_party_notice(skills: dict, selected) -> None:
+    """Remind the user that third-party skills were skipped by default."""
+    third_party = sorted(
+        (skill for skill in skills.values() if skill.collection != "self"),
+        key=lambda item: item.name,
+    )
+    if not third_party:
+        return
+    selected_names = {skill.name for skill in selected}
+    if any(skill.name in selected_names for skill in third_party):
+        return
+    print("Note   : third-party skills under awesome-skills/ are NOT installed by default")
+    print("         skipped: %s" % ", ".join(skill.name for skill in third_party))
+    print(
+        "         Install them with --profile third-party only when the user explicitly asks."
+    )
+    print()
 
 
 def parse_args(argv: list):
@@ -668,6 +693,7 @@ def main(argv: list) -> int:
     if args.dry_run:
         print("Mode   : dry-run (no files will be written)")
     print()
+    print_third_party_notice(skills, selected)
 
     if not args.dry_run:
         try:

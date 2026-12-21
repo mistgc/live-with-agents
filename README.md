@@ -23,7 +23,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── vizit/                       # Draw grounded charts, flowcharts, and architecture diagrams
 │   ├── swarm/                       # Analyze intent, then fan work out to parallel subagents
 │   └── devfeat/                     # (placeholder) guided feature development
-├── awesome-skills/                  # Curated third-party skill collections (submodules)
+├── awesome-skills/                  # Curated third-party skill collections (submodules; not installed by default)
 │   └── obsidian-skills/             #   Obsidian skills by kepano (github.com/kepano/obsidian-skills)
 ├── docs/                            # Reference docs (state-lifecycle, project-notes-schema, agent-rules-schema, apply-into-proj)
 ├── .agents/                         # This repo's own harness: notes/, rules/, git-ignored local/, skills/ symlinks
@@ -43,6 +43,8 @@ Read https://github.com/mistgc/live-with-agents/blob/main/docs/apply-into-proj.m
 The project-local apply is a **runbook, not a skill**. It lives at [`docs/apply-into-proj.md`](docs/apply-into-proj.md) and is read directly from this repository (or its URL) when needed, so applying this repository never leaves a copy of the apply procedure in the target project's `.agents/skills/`.
 
 The runbook scans a `live-with-agents` checkout for resources (currently skills under `skills/` and `awesome-skills/*/skills/`), computes profiles dynamically, and applies them to the current project's `.agents/skills/` with [`scripts/apply_into_proj.py`](scripts/apply_into_proj.py). It refuses to overwrite differing skills without `--update`, never writes user-global paths, and does not run `init-agent-harness` or commit. It covers conflict handling, Claude Code compatibility, verification, update, and uninstall. `--profile all` selects every self-authored skill; the apply runbook itself is never installed.
+
+**Third-party skills are opt-in.** Skills under `awesome-skills/` are never installed by default: `recommended` (the default) and `all` select only self-authored skills. When third-party skills are discovered but not selected, the installer prints a notice listing the skipped skills and how to opt in. Install them (`--profile third-party`) only when the user explicitly asks for them.
 
 ## Skills
 
@@ -140,7 +142,7 @@ When the installer applies or updates `updating-lwa-resources` in copy mode, a c
 
 ### `awesome-skills/obsidian-skills` (git submodule)
 
-Vendored from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) for working with Obsidian vaults: Obsidian Flavored Markdown, Bases, JSON Canvas, vault CLI operations, and web-content extraction via Defuddle.
+Vendored from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) for working with Obsidian vaults: Obsidian Flavored Markdown, Bases, JSON Canvas, vault CLI operations, and web-content extraction via Defuddle. These skills are **not installed by default**; apply them only when the user explicitly asks for third-party skills.
 
 ## Getting started
 
@@ -161,6 +163,6 @@ python scripts/apply_into_proj.py --project /path/to/project --dry-run
 python scripts/apply_into_proj.py --project /path/to/project
 ```
 
-The default `recommended` profile applies every self-authored skill that is not marked manual-only; currently none are, so it matches `--profile all`. Use `--profile third-party` for the third-party collections.
+The default `recommended` profile applies every self-authored skill that is not marked manual-only; currently none are, so it matches `--profile all`. Both profiles exclude `awesome-skills/`; the installer prints a notice listing the skipped third-party skills. Use `--profile third-party` only when the user explicitly asks to install the third-party collections.
 
 To update resources that are already in a project, use the [`skills/updating-lwa-resources`](skills/updating-lwa-resources/SKILL.md) skill. It checks the skill-local `.lwa-version` marker first and only downloads when the project is behind.

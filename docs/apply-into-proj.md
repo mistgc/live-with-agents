@@ -25,6 +25,9 @@ so running it never leaves a copy of the runbook in the target project.
 > **An apply writes only to the project-local `.agents/skills/` directory.**
 > Never write to user-global directories, never overwrite a differing skill
 > without `--update`, and never run `init-agent-harness` during the apply.
+> **Third-party skills are opt-in.** Never install `awesome-skills/` skills by
+> default; install them only when the user explicitly asks, and always tell the
+> user they were skipped and how to opt in.
 
 ### When to Run This
 
@@ -45,10 +48,13 @@ question about the repository, **do not modify the user's project**. Ask first.
 
 1. Resolve the target **project root** (`PROJECT_ROOT`).
 2. Locate or clone the **source checkout** (`SRC`).
-3. Inspect the discovered catalog with `--list` and choose a profile.
+3. Inspect the discovered catalog with `--list` and choose a profile (default:
+   self-authored skills only; `awesome-skills/` third-party skills are skipped
+   unless the user explicitly asks for them).
 4. Run a `--dry-run`, then apply.
 5. If the project uses Claude Code, add the `.claude/skills/` compatibility layer.
-6. Run `--check`, report the result, and do not commit unless asked.
+6. Run `--check`, report the result (including the skipped third-party skills),
+   and do not commit unless asked.
 
 ---
 
@@ -68,6 +74,7 @@ question about the repository, **do not modify the user's project**. Ask first.
 | R10 | **Stop if source equals target.** In the live-with-agents repository itself, `.agents/skills/` is already wired to `skills/`; do not apply the repository into itself. |
 | R11 | **Stop if the source is unavailable.** If there is no checkout and cloning fails, report it. Do not fabricate skill content. |
 | R12 | **Ask when unsure.** If the project root, Claude compatibility, third-party collections, or conflict handling is unclear, ask before writing. |
+| R13 | **Third-party skills are opt-in.** Never install skills under `awesome-skills/` by default or on your own initiative. `recommended` and `all` exclude them, and the installer prints a notice listing what was skipped. Select `--profile third-party` (or `--profile everything` / `--skills` with third-party names) only when the user explicitly asks to install those skills. Always tell the user they were skipped and how to opt in. |
 
 ---
 
@@ -181,8 +188,15 @@ counts above are examples, not installer constants.
 expects the note and rule authoring skills. Install it with
 `--profile all`, not by itself.
 
-**Third-party collections.** Install `--profile third-party` only when the user
-asks for those capabilities. The `awesome-skills` submodules may need:
+**Third-party collections (opt-in).** Skills under `awesome-skills/*/skills/`
+are never installed by default. `recommended` (the default) and `all` select
+only self-authored skills; when third-party skills are discovered but not
+selected, the installer prints a notice listing the skipped skills and the
+`--profile third-party` opt-in. Run `--profile third-party` only when the user
+explicitly asks to install those capabilities, and never infer that request
+from silence. If the user has not asked, list the skipped third-party skills in
+the report and leave the choice to them. The `awesome-skills` submodules may
+need:
 
 ```sh
 git -C "$SRC" submodule update --init --recursive --depth 1
@@ -259,7 +273,7 @@ Other profiles:
 "$PY" "$SRC/scripts/apply_into_proj.py" \
   --source "$SRC" --project "$PROJECT_ROOT" --profile all
 
-# Third-party collections only
+# Third-party collections only (only when the user explicitly asks for them)
 "$PY" "$SRC/scripts/apply_into_proj.py" \
   --source "$SRC" --project "$PROJECT_ROOT" --profile third-party
 ```
@@ -283,6 +297,10 @@ What the installer does:
 - Validates the applied copies again.
 - Writes `.agents/skills/.apply-into-proj.json` with source, commit, timestamp,
   profile, and the applied skill list.
+- When third-party skills are discovered but none is selected (the default
+  run), prints a notice listing the skipped `awesome-skills/` skills and the
+  `--profile third-party` opt-in. Third-party skills are never selected
+  implicitly.
 - `--check` validates selected skills without writing.
 - `--link` is for development only; default copy mode keeps the project
   self-contained.
@@ -294,7 +312,9 @@ error.
 
 If Python is unavailable, copy the current `recommended` set explicitly. Do not
 run `cp -R "$SRC/skills/"*` — that also copies manual-only skills and empty
-placeholders.
+placeholders. Never copy `awesome-skills/` in the fallback unless the user
+explicitly asks for those third-party skills, and tell the user they were
+skipped.
 
 ```sh
 TARGET="$PROJECT_ROOT/.agents/skills"
@@ -602,13 +622,19 @@ Applied (9):
 - init-agent-harness
 - updating-lwa-resources
 
-Not applied:
-- awesome-skills/obsidian-skills (third-party; apply with --profile third-party)
+Not applied (skipped by default; opt-in only on explicit user request):
+- awesome-skills/obsidian-skills (third-party; install with --profile third-party only if you explicitly want them)
 
 Claude compatibility: not used / .claude/skills -> ../.agents/skills
 Validation: 9/9 skills valid; bundled references/scripts present
 Git status: new files, not committed
 ```
+
+Always include the third-party notice: list the skipped `awesome-skills/` skills
+(or state that none were discovered) and explain that they are not installed by
+default and can be added with `--profile third-party` only if the user explicitly
+asks for them. If the run selected third-party skills because the user asked,
+say so instead.
 
 When there are conflicts, list each skill, its target path, and the fact that it
 was left untouched. Ask whether to `--update`, merge manually, or skip.
@@ -695,7 +721,7 @@ manifest manually.
 | The installer reports `CONFLICT` | A differing version already exists | Inspect the diff, then use `--update` or merge |
 | Local changes disappeared after `--update` | The old copy was backed up and replaced | Restore from `.apply-into-proj-backup/<timestamp>/`; diff first next time |
 | A skill was applied to `~/.agents/skills` | The wrong target was used | Remove the global copy with user approval and apply to the project root |
-| Obsidian skills are missing | The submodule is not initialized | `git submodule update --init --recursive` |
+| Obsidian skills are missing | Third-party skills are not installed by default, or the submodule is not initialized | Expected unless the user explicitly asked for them; only then apply `--profile third-party`, and initialize submodules with `git submodule update --init --recursive` if needed |
 | The installer refuses because source equals project | It was run inside live-with-agents itself | Expected; this repository is already wired |
 | `git status` shows unrelated changes | Wrong target or files were copied into the project | Stop and report; do not commit |
 
@@ -706,6 +732,7 @@ manifest manually.
 - [ ] `PROJECT_ROOT` is the target project root, not a user-global directory
 - [ ] `SRC` is a valid live-with-agents checkout and its commit is recorded
 - [ ] The chosen profile matches the user's request; `init-agent-harness` was not run
+- [ ] No third-party `awesome-skills/` skill was installed unless the user explicitly asked; the report lists the skipped third-party skills and the opt-in
 - [ ] Every applied directory has `SKILL.md` and its bundled resources
 - [ ] Existing differing skills were reported as conflicts, not overwritten
 - [ ] If Claude Code is used, `.claude/skills` is a directory and `SKILL.md` is readable

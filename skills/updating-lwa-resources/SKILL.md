@@ -275,9 +275,15 @@ What this skill manages by default:
 
 - self-authored skills under `.agents/skills/` (source: `skills/*/`);
 - third-party skills under `.agents/skills/` (source:
-  `awesome-skills/*/skills/*/`) when they were applied;
+  `awesome-skills/*/skills/*/`) only when they were already applied;
 - the apply manifest and the version marker;
 - an independent `.claude/skills/` copy, when one exists.
+
+Third-party skills under `awesome-skills/` are **not installed by default**. An
+update keeps already-installed third-party skills current, but it never adds a
+new third-party skill unless the user explicitly asks for third-party skills.
+When third-party skills are skipped, list them as opt-in and say so in the
+report.
 
 What it does **not** auto-update:
 
@@ -401,21 +407,26 @@ content does not make provenance clear, classify it as `needs-review` and ask.
 A local skill may be a symlink into an LWA checkout (development wiring). Do not
 replace the link; update the source checkout separately or ask.
 
-**Third-party collections.** Compare them only when the snapshot includes
-submodule content. If `submodules_skipped` is true or a submodule directory is
-empty, report "third-party resources unavailable in this snapshot", not
-"removed upstream".
+**Third-party collections.** Compare already-installed third-party skills only
+when the snapshot includes submodule content. If `submodules_skipped` is true
+or a submodule directory is empty, report "third-party resources unavailable in
+this snapshot", not "removed upstream".
 
 **New skills.** Use the manifest's `profile` as a heuristic, not a rule:
 
-- `recommended`: propose new self-authored skills that are not manual-only.
-- `all`: propose new self-authored skills, including manual-only ones.
-- `third-party`: propose new third-party skills.
-- `everything`, `custom`, or no manifest: propose all new skills, but label
-  manual-only and third-party items.
+- `recommended`: propose new self-authored skills that are not manual-only;
+  never propose new third-party skills.
+- `all`: propose new self-authored skills, including manual-only ones; never
+  propose new third-party skills.
+- `third-party`: propose new third-party skills only when the user explicitly
+  asks for third-party skills.
+- `everything`, `custom`, or no manifest: propose new self-authored skills;
+  do not propose new third-party skills unless the user explicitly asks for
+  them — list skipped third-party skills as opt-in in "Not changing".
 
 The user may have intentionally omitted a skill. Ask; never infer consent from
-the profile alone.
+the profile alone. Always tell the user that new third-party skills were not
+installed by default and how to opt in if they want them.
 
 ### 5. Present the change list and wait
 
@@ -439,6 +450,7 @@ Snapshot: <absolute temp path> (still present)
 ### Not changing
 - `my-own-skill` - user-authored; not in LWA.
 - `old-skill` - removed upstream; kept locally unless you explicitly ask to remove it.
+- new third-party `awesome-skills/` skills - not installed by default; opt in only if you explicitly ask.
 - `AGENTS.md`, notes/rules READMEs - review-only; use `init-agent-harness` for a harness migration.
 
 ### Safety

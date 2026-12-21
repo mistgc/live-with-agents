@@ -21,7 +21,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── restate/                     # Restate the user's intent in the agent's own words (pre-flight alignment)
 │   ├── writing-agent-rules/         # Turn a stated constraint into a scoped, checkable rule
 │   ├── vizit/                       # Draw grounded charts, flowcharts, and architecture diagrams
-│   ├── swarm/                       # Analyze intent, then fan work out to parallel subagents
+│   ├── swarm/                       # Fan out parallel workers, then aggregate one report
 │   └── devfeat/                     # (placeholder) guided feature development
 ├── awesome-skills/                  # Curated third-party skill collections (submodules; not installed by default)
 │   └── obsidian-skills/             #   Obsidian skills by kepano (github.com/kepano/obsidian-skills)
@@ -123,9 +123,11 @@ It ends by rendering the artifact, inspecting the result for clipped labels, ove
 
 ### `skills/swarm`
 
-An **intent-first fan-out** skill for parallel subagent work. It first states the goal in one sentence — end state, deliverable, constraints, what "done" means — so the split serves the user's intent rather than the literal request.
+An explicit-invocation **fan-out** skill for parallel workers, adapted from poteto's swarm skill. It structures the run as four phases: Frame, Fan out, Aggregate, Report.
 
-It then splits the goal into bounded, non-overlapping work items (preferring 2–5), briefs one subagent per item in a self-contained template, dispatches them in parallel, and collects the results. Subagent output is treated as a claim: results are checked against acceptance criteria, cross-checked, and verified with tests, commands, or diffs before being merged into one coherent deliverable. Concurrent writers are isolated to separate files or worktrees, dependent steps are chained rather than parallelized, and failures are reported rather than hidden.
+It first states the done predicate and return artifact, chooses the shape (partition slices, race N workers on identical briefs, or mix both), declares the race rule up front (`first pass`, `rank all`, or `best-of`), picks worker models, and gives each writer its own output. It spawns all workers in one message with self-contained briefs — goal, scope, slice or race arm, verification method, exact SHAs for commit checks, and a `PASS` / `ISSUES` / `BLOCKED` report format.
+
+It then drains terminal results, drops and respawns once any result missing its required SHAs or method (recording a gap after a second miss, never counting it as a pass), applies the declared coverage or race rule, and returns one consolidated in-chat report with a result table, issue one-liners, gaps or dropouts, and the race rule when used.
 
 ## Versioning
 

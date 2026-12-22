@@ -1,7 +1,7 @@
 # Project Knowledge State Lifecycle
 
 - **Status:** ready
-- **Date:** 2026-09-07
+- **Date:** 2026-12-23
 - **Related:** [`docs/project-notes-schema.md`](./project-notes-schema.md)
 - **Governing directories:** `.agents/local/`, `.agents/notes/`
 
@@ -26,6 +26,12 @@ only what is worth keeping is tracked.** Nothing is promoted until it has
 actually concluded — with one deliberate exception: an open idea (`proposal`) is
 tracked while still undecided, because a good idea lost between sessions is a
 worse failure than an idea recorded too early.
+
+Because `.agents/notes/` is tracked and `.agents/local/` is not, a note must be
+**self-contained**: it must never cite, link to, or reference `.agents/local/`.
+Content that crosses the promotion gate is **summarized into the note body**, so
+the note makes sense in a fresh clone where the working documents do not exist
+(and after the disposable working copy is gone).
 
 Note that `.agents/notes/` is append-only **as a record of outcomes** — an
 outcome is never rewritten to fake a different one — but the current-truth notes
@@ -77,8 +83,9 @@ expensive thing to re-derive.
 - The **mutable draft** lives in the git-ignored `.agents/local/proposals/`
   (`<datetime>-<topic>.md`) — brainstorm, trade-offs, half-formed options.
 - The **durable statement** lives in `notes/proposed/<date>-<topic>.md`
-  (`type: proposal`, `sources.proposal` pointing back at the draft) — problem,
-  the proposed change, expected impact, open questions.
+  (`type: proposal`, self-contained) — problem, the proposed change, expected
+  impact, open questions, summarized from the draft. It never links back to the
+  draft: the tracked note must stand alone without `.agents/local/`.
 - While the idea is pending, the note is **maintained in place** (`updated:`),
   because it is the current statement of the idea.
 
@@ -108,10 +115,10 @@ now", read the current-truth track (or the code itself).
 ### Terminal type (`rejected`)
 
 `rejected` records a proposal that was explicitly declined. It has **no code to
-fall back on**, so its note must be **self-sufficient** — the proposal and the
-decisive reason are recorded in the note itself, with the full proposal document
-promoted alongside it rather than left orphaned in the untracked
-`.agents/local/`.
+fall back on**, so its note must be **self-sufficient** — the proposal (problem,
+options, expected impact) and the decisive reason are carried in the note body,
+summarized from the untracked `.agents/local/` draft. The note never points back
+at that draft, which may be gone in another clone.
 
 The path from `proposal` to `rejected` is the normal way an idea dies: the
 `proposed/` note is retyped and moved to `rejected/`, carrying the reason it was
@@ -133,19 +140,22 @@ single gate: **the item is worth keeping.**
 
 Crossing the gate does two things:
 
-1. **Distill the PRD / SPEC** (and quality contract) into the note body — a
-   distillation, plus pointers at the source docs. The note never replaces the
-   source documents.
+1. **Summarize the PRD / SPEC** (and quality contract, or proposal draft) into
+   the note body as a **self-contained distillation** — the requirements,
+   decisions, invariants, options, and open questions a future reader needs.
+   Never put a `.agents/local/` path or link in the note: the note is tracked,
+   the working docs are not, and the note must stand on its own in a fresh clone.
 2. **Record the commit set** — every commit relevant to this change, **one line
    per change** (hash + subject). Full change history, not just the newest
    commit: this is what lets a reader trace the evolution from the note alone.
    A `proposal` has no code yet, so its gate crossing records the idea instead;
    the change set arrives with the conclusion that retypes it.
 
-Promotion is **one-way and append-only**. Source docs stay in `.agents/local/`
-for provenance; a concluded note is never rewritten to fake a conclusion. The
-open track is the only place a note is *retyped*, and only because it held no
-conclusion to begin with.
+Promotion is **one-way and append-only**. The note becomes the durable,
+self-contained record; the source docs remain in `.agents/local/` only as
+mutable working material and may be discarded. A concluded note is never
+rewritten to fake a conclusion. The open track is the only place a note is
+*retyped*, and only because it held no conclusion to begin with.
 
 ## Diagram
 
@@ -175,7 +185,7 @@ digraph project_knowledge_lifecycle {
 
   /* ---------- destination: concluded state ---------- */
   subgraph cluster_notes {
-    label = ".agents/notes/   (TRACKED · outcomes never rewritten)";
+    label = ".agents/notes/   (TRACKED · self-contained · outcomes never rewritten)";
     style = rounded; color = "#666666"; fillcolor = "#fafafa";
     fontname = "Helvetica"; fontsize = 10;
 
@@ -201,7 +211,7 @@ digraph project_knowledge_lifecycle {
   }
 
   /* ---------- transitions ---------- */
-  local -> gate [label = "distill PRD/SPEC\n+ commit hashes (h3 set)"];
+  local -> gate [label = "summarize PRD/SPEC\ninto the note body\n+ commit hashes (h3 set)"];
   prop  -> gate [label = "idea raised\n+ kept for tracking"];
   ctx   -> gate;
 
@@ -237,8 +247,9 @@ Save the `.dot` file as UTF-8 without BOM on Windows.
 - **Left (yellow)** is the only entry point: PRD/SPEC/contract and proposal
   drafts under `.agents/local/`, plus Agent Context — the conversation and
   decisions that produced them. Both feed the **promotion gate**.
-- **The gate** is the keep-it step. On crossing: distill the source docs and
-  record the commit set (or, for an open idea, the proposal itself).
+- **The gate** is the keep-it step. On crossing: summarize the source docs into
+  the note body (never link `.agents/local/`) and record the commit set (or, for
+  an open idea, the proposal itself).
 - **Right side splits by track.** Green = current-truth, kept in sync with the
   code; orange = open (`proposed/`), kept only while undecided; grey = history
   (`archived`), deliberately out of sync and for AGENT recall only. The dotted
@@ -262,9 +273,9 @@ schema needs an explicit `history:` / `supersedes:` field instead.
 
 [`project-notes-schema.md`](./project-notes-schema.md) specifies the same
 **six-type, four-track** vocabulary and the fixed type→directory mapping
-(`proposal` → `proposed/`). Adopting the open track is a schema change:
-`project-notes/v3` adds the `proposal` type, the `proposed/` directory, the
-`sources.proposal` key, and the rule that `proposal` notes carry no `commits` and
-may set `updated:` while open. The consumers — `writing-project-notes`,
-`retrieving-project-notes`, `scripts/scan_notes.py`, and `init-agent-harness` —
-must stay in step with this document.
+(`proposal` → `proposed/`). The current schema is `project-notes/v4`: it builds on
+v3's open track (`proposal` → `proposed/`) and requires every note to be
+self-contained — no references into `.agents/local/`, summaries in the note body,
+and `sources` limited to git-tracked files. The consumers —
+`writing-project-notes`, `retrieving-project-notes`, `scripts/scan_notes.py`, and
+`init-agent-harness` — must stay in step with this document.

@@ -10,7 +10,7 @@ Two retrieval surfaces are surfaced for every note:
   2. frontmatter keys                schema, type, date, topic, title,
                                      module, tags, sources, commits
 
-The type vocabulary is the six v3 types (implemented, deprecated, fixed,
+The type vocabulary is the six v4 types (implemented, deprecated, fixed,
 proposal, rejected, archived); the scanner compares type values generically, so
 it is not hardcoded here. `proposal` notes live in `proposed/`, so a file's
 folder and its `type` differ for exactly that one type.
@@ -20,7 +20,7 @@ Usage (run from the repo root, or point --root at a notes tree):
   # all notes, newest first
   python scripts/scan_notes.py
 
-  # narrow by the three "range" dimensions (type is one of the six v3 types)
+  # narrow by the three "range" dimensions (type is one of the six v4 types)
   python scripts/scan_notes.py --root .agents/notes --type implemented
   python scripts/scan_notes.py --root .agents/notes --type proposal
   python scripts/scan_notes.py --since 2026-06-01 --until 2026-09-30

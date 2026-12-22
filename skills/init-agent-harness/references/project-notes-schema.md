@@ -1,8 +1,8 @@
 # Project Notes Schema Specification
 
 - **Status:** ready
-- **Version:** `project-notes/v3`
-- **Date:** 2026-09-07
+- **Version:** `project-notes/v4`
+- **Date:** 2026-12-23
 - **Governing directory:** `.agents/notes/{implemented,deprecated,fixed,rejected,proposed,archived}/`
 - **Consumers:** `writing-project-notes`, `retrieving-project-notes`, `scripts/scan_notes.py`, `init-agent-harness`
 - **Companion:** [`docs/state-lifecycle.md`](./state-lifecycle.md) — defines the flow that produces these notes
@@ -33,23 +33,27 @@ history), and the promotion gate that produces them are defined in
 One type is deliberately **not** a conclusion: `proposal` records an idea that
 is still open — neither implemented nor declined. It is tracked anyway, because
 an idea that only lives in a session is lost; `.agents/local/proposals/` holds
-its mutable working draft, and `notes/proposed/` holds the durable statement of
-the idea.
+its mutable working draft, and `notes/proposed/` holds the durable, self-contained
+summary of the idea.
+
+Project notes are **tracked by git**, whereas their working sources (PRD, quality
+contract, SPEC, proposal drafts) normally live in the **git-ignored**
+`.agents/local/`. A note must therefore be **self-contained**: it must never cite,
+link to, or otherwise reference `.agents/local/`, and any content it draws from
+those working documents must be summarized in the note body. A fresh clone that
+has only the tracked tree must still be able to read and trust every note.
 
 ## Canonical schema
 
 ```markdown
 ---
-schema: project-notes/v3
+schema: project-notes/v4
 type: implemented
 date: 2026-09-07
 topic: rag-eval
 title: RAG evaluation pipeline
 module: services/rag
 tags: [rag, evaluation]
-sources:
-  prd: .agents/local/prd/2026-07-20-rag-eval-prd.md
-  spec: .agents/local/specs/2026-07-25-rag-eval-spec.md
 commits:
   - a1b2c3d add rag evaluation harness
   - 9f8e7d6 wire evaluation into CI
@@ -60,18 +64,18 @@ commits:
 
 | Key | Required | Type | Constraints |
 |---|---|---|---|
-| `schema` | yes | string | Exactly `project-notes/v3`. |
+| `schema` | yes | string | Exactly `project-notes/v4`. |
 | `type` | yes | enum | One of `implemented` \| `deprecated` \| `fixed` \| `proposal` \| `rejected` \| `archived`. **Must equal the canonical directory for that type** per [Type and directory](#type-and-directory) — for every type except `proposal` that is the type name itself. |
 | `date` | yes | date | ISO `YYYY-MM-DD`, the date the note was written. **Must equal the filename date prefix.** |
 | `topic` | yes | slug | `[a-z0-9]+(-[a-z0-9]+)*`. **Must equal the filename suffix.** |
 | `title` | yes | string | Human-readable one-liner, single line. Free case/punctuation — for reading, not matching. |
 | `module` | optional | string | Repo-relative path of the code area touched (no leading `./`). Omit when no single area applies. |
 | `tags` | optional | list | Flow `[a, b]` or block list of lowercase `[a-z0-9-]` identifiers. Omit when empty. |
-| `sources` | optional | mapping | Allowed keys: `prd`, `quality_contract`, `spec`, `proposal`. Values are repo-relative paths. **Omit a key whose document does not exist** — absence records the absence; never fabricate a path. |
+| `sources` | optional | mapping | Allowed keys: `prd`, `quality_contract`, `spec`, `proposal`. Values are repo-relative paths to **git-tracked** files only. Never point at `.agents/local/` or any untracked/ignored path: a source that lives only in `.agents/local/` is **not** recorded in `sources` — summarize its content in the note body instead, and omit the key. Never fabricate a path or a source. |
 | `commits` | conditional | list | The change set: **one line per relevant commit**, each `"<hash> <subject>"`. Hash is 7–40 hex chars. **Required** for `implemented`, `deprecated`, `fixed`; absent for `rejected` and `proposal` (no code to cite); optional for `archived`. See [Change set](#change-set). |
 | `updated` | optional | date | ISO `YYYY-MM-DD`. Last time this note was **maintained** to stay current — applies to current-truth notes (`implemented`, `deprecated`, `fixed`) and to `proposal` while the idea is still open. Omit when never revised. |
 
-Unknown top-level keys are not part of v3, but they do **not** make a note
+Unknown top-level keys are not part of v4, but they do **not** make a note
 structurally non-conformant: readers must tolerate and ignore them, and a
 conformance checker reports them as a lint warning — a signal to run the
 [versioning policy](#versioning-and-migration), not a failure. There is no
@@ -173,19 +177,28 @@ filed with `commits` absent and flagged for backfill, not invented.
 
 ## Per-type body requirements
 
-Body structure is the writing skill's concern, with one exception the schema
-depends on: **`rejected` and `proposal` notes must be self-sufficient.** There is
-no code to fall back on, so the note must carry the idea (what is proposed, the
-problem it solves, the open questions / the decisive reason) in its own body.
-For `rejected`, the full proposal document is promoted out of the untracked
-`.agents/local/` alongside the note; for `proposal`, the working draft stays in
-`.agents/local/proposals/` and the note distills it. `implemented`/
-`deprecated`/`fixed` notes are distillations that may point back at their source
-docs, since the code itself is the full record of *what* happened.
+Body structure is the writing skill's concern, with two rules the schema
+depends on:
+
+1. **Every note is self-contained.** A note is tracked by git; `.agents/local/` is
+   not. The note must carry the distilled content it relies on — the problem,
+   requirements, key decisions, invariants, options, and open questions — rather
+   than pointing a reader at untracked working documents. It must never contain
+   a path, link, or citation into `.agents/local/` (frontmatter or body).
+2. **`rejected` and `proposal` notes are self-sufficient in the stronger sense.**
+   There is no code to fall back on, so the note itself must carry the idea (what
+   is proposed, the problem it solves, the alternatives, the open questions) or,
+   for a rejection, the proposal and the decisive reason. The mutable proposal
+   draft stays in the untracked `.agents/local/proposals/`; the tracked note is
+   its summary and never points back at the draft.
+
+`implemented`/`deprecated`/`fixed` notes similarly summarize the relevant
+content of their PRD / quality contract / SPEC; they may cite tracked code,
+commits, and other git-tracked documents, since those survive a fresh clone.
 
 ## Conformance
 
-A note conforms to `project-notes/v3` iff every check below passes.
+A note conforms to `project-notes/v4` iff every check below passes.
 
 | # | Check |
 |---|---|
@@ -197,11 +210,12 @@ A note conforms to `project-notes/v3` iff every check below passes.
 | C6 | `topic` matches `^[a-z0-9]+(-[a-z0-9]+)*$` and equals the filename suffix. |
 | C7 | `title` is a single line. |
 | C8 | `tags` is a list of `[a-z0-9-]` identifiers, or absent. |
-| C9 | Every present `sources` key ∈ {`prd`, `quality_contract`, `spec`, `proposal`} and its value is a path that exists on disk. |
+| C9 | Every present `sources` key ∈ {`prd`, `quality_contract`, `spec`, `proposal`} and its value is a repo-relative path to a file that exists and is **tracked by git** — never inside `.agents/local/` or another ignored/untracked path. |
 | C10 | No top-level keys outside the schema (**warn** — tolerated, not fatal). |
-| C11 | `schema` is exactly `project-notes/v3`. |
+| C11 | `schema` is exactly `project-notes/v4`. |
 | C12 | `commits`, when present, is a list of lines matching `^[0-9a-f]{7,40} .+$`; it is **present** for `implemented`/`deprecated`/`fixed` and absent for `proposal`. |
 | C13 | `updated`, when present, matches `^\d{4}-\d{2}-\d{2}$` and the note's `type` is maintainable (`implemented`, `deprecated`, `fixed`, `proposal`). |
+| C14 | The note (frontmatter and body) contains no reference to `.agents/local/` and no link to an untracked/ignored file; working-doc content it relies on is summarized in the note body. |
 
 C4 is load-bearing: a note whose `type` disagrees with its canonical folder is
 mis-filed and must be **moved**, never edited in place to fake conformance. The
@@ -210,7 +224,7 @@ single allowed retype-and-move is a `proposal` concluding into `implemented` or
 
 ## Versioning
 
-The schema version is `project-notes/<n>`. Current: **v3**.
+The schema version is `project-notes/<n>`. Current: **v4**.
 
 - **Additive change** (a new optional key; a value old readers ignore): may keep
   the version when it cannot mislead an older reader. Bump if in doubt.
@@ -223,6 +237,33 @@ The schema version is `project-notes/<n>`. Current: **v3**.
   across versions without reading bodies.
 - Old notes never need rewriting to stay *readable*: readers tolerate missing and
   unknown keys. Migration is about *conformance*, not readability.
+
+## Migration: v3 → v4 (one-time)
+
+v4 makes the git-tracking boundary explicit: a tracked note must never reference
+`.agents/local/` (which is untracked and disposable) and instead must summarize
+the working-document content it relies on in its own body. `sources`, when
+present, may name only git-tracked files. This tightens constraints that v3 notes
+and the v3 examples could violate, so the version bumps.
+
+Steps, in order:
+
+1. **Remove local references.** In every v3 note, find every reference to
+   `.agents/local/` — `sources` values, body links, and prose paths. Delete the
+   `sources` keys whose values point there (or at any other untracked/ignored
+   path); omit the whole `sources` field if no tracked source remains.
+2. **Move the knowledge into the note.** Before deleting a reference, summarize
+   the source document's relevant content — requirements, decisions, invariants,
+   options, open questions — into the note body, so the note stands alone once
+   `.agents/local/` is gone. If the working doc no longer exists, rely on the
+   note body and the tracked code; never fabricate source content.
+3. **Set `schema: project-notes/v4`** on every note. No files move: folders,
+   types, dates, topics, and change sets are unchanged.
+4. **Re-verify C9 and C14.** Any remaining `.agents/local/` path, or `sources`
+   entry pointing at an untracked file, fails conformance.
+
+Readers must keep accepting `project-notes/v2` and `project-notes/v3` notes for
+readability; the version check is about conformance, not readability.
 
 ## Migration: v2 → v3 (one-time)
 
@@ -243,8 +284,11 @@ Steps, in order:
 4. **Leave open ideas in `.agents/local/` alone** until someone explicitly keeps
    one — a draft proposal is not automatically promoted by this migration.
 
-Readers must keep accepting `project-notes/v2` notes during and after migration;
-the version check is about conformance, not readability.
+Then run the v3 → v4 migration above so migrated notes conform to the current
+schema.
+
+Readers must keep accepting `project-notes/v2` notes for readability; the
+version check is about conformance, not readability.
 
 ## Migration: v1 → v2 (one-time)
 
@@ -279,14 +323,14 @@ Steps, in order:
 After migration, run the conformance checks over the tree; remaining failures
 should be only missing `commits` backfills.
 
-## Out of scope for v3 (future extension candidates)
+## Out of scope for v4 (future extension candidates)
 
 Each would be a *versioned* addition, not a one-off field:
 
 - **`supersedes` / note-to-note relations** — only needed if the "one
   current-truth note per live feature, updated in place" assumption is ever
   replaced by appending a new note per evolution.
-- **Proposal provenance beyond `sources.proposal`** — e.g. the decision owner, a
+- **Proposal metadata beyond the note's summary** — e.g. the decision owner, a
   target milestone, or a `priority`. The open track records the idea; a
   roadmap/backlog is a different artifact.
 - **Author / agent attribution** — who concluded the work.
@@ -301,7 +345,7 @@ Each would be a *versioned* addition, not a one-off field:
 
 | Consumer | Obligation |
 |---|---|
-| `writing-project-notes` skill | Emit only conformant v3 notes; file by `type` (canonical directory); distill source docs; record the change set; omit absent sources; make `rejected` and `proposal` notes self-sufficient. |
+| `writing-project-notes` skill | Emit only conformant v4 notes; file by `type` (canonical directory); summarize working-doc content in the note body; never reference `.agents/local/`; record the change set; omit sources that are not git-tracked; make `rejected` and `proposal` notes self-sufficient. |
 | `retrieving-project-notes` skill + `scan_notes.py` | Read the frontmatter fields; treat C4 as the type→directory invariant; filter on the six-type vocabulary; tolerate unknown keys. |
 | `init-agent-harness` | Scaffold all six directories (including `proposed/` and `.agents/local/proposals/`) and reference this schema as the notes contract. |
 

@@ -19,6 +19,11 @@ Notes live under `.agents/notes/` in six types on four semantic tracks (see
   recall only, **not** a statement about present code.
 - **Terminal** — `rejected`: an explicitly declined proposal.
 
+Notes are tracked by git and **self-contained**: content drawn from the
+git-ignored `.agents/local/` working docs is summarized in the note body, never
+linked or cited by path. The note itself is therefore the complete answer — do
+not chase references into `.agents/local/`.
+
 Each note has two retrieval surfaces:
 
 1. A **filename** `yyyy-mm-dd-topic.md` — the date and topic, readable at a
@@ -101,7 +106,7 @@ not.
 
    The script prints one row per matching note — file, date, type, title, tags,
    module — newest first. It never reads a note body. `TYPE` is one of the six
-   v3 types: `implemented` / `deprecated` / `fixed` / `proposal` / `rejected` /
+   v4 types: `implemented` / `deprecated` / `fixed` / `proposal` / `rejected` /
    `archived`. (`--type proposal` matches `notes/proposed/`.)
 
 3. **Select candidates.** From the table, choose which notes are relevant to the
@@ -159,7 +164,7 @@ runs on Windows and macOS/Linux.
 - **Robustness:** notes with no date sort last; malformed frontmatter triggers a
   warning but the note is still listed.
 
-The parser handles the normalized v3 schema — scalar keys plus flow/block
+The parser handles the normalized v4 schema — scalar keys plus flow/block
 lists. Nested mappings such as `sources:` are surfaced as "key present" only;
 `commits:` (a list) parses as a list. **The script never reads note bodies.**
 
@@ -199,6 +204,7 @@ decided, why, in what order"), notes — especially `archived` — are authorita
 | Over-narrowing the scan by guessing the exact topic, then concluding "no note exists" | Scan wide when unsure; filter is a candidate finder, relevance is your read |
 | Treating a missing note as proof the work never happened | Absence means no *record*; the work may be in progress or unrecorded — check the repo |
 | Trusting a stale note over the code for current-state questions | Current-truth notes should match the code; `archived` never will — verify against the repo |
-| Using an older type vocabulary (`--type archived` to mean implemented) | v3 splits into six types; `archived` is history, `proposal` is open, implemented work is `--type implemented` |
+| Using an older type vocabulary (`--type archived` to mean implemented) | v4 splits into six types; `archived` is history, `proposal` is open, implemented work is `--type implemented` |
 | Searching the wrong notes tree | Default is `./.agents/notes`; pass `--root` when the notes live elsewhere |
 | Using the wrong skill to write instead of retrieve | Filing notes is `writing-project-notes`; this skill only reads |
+| Looking for `.agents/local/` source docs to understand a note | Notes are self-contained and never reference `.agents/local/`; the summarized content is in the note body |

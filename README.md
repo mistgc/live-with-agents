@@ -60,7 +60,7 @@ A skill that sets up a project's `AGENTS.md` with *output-constraint* rules and 
 2. **File** typed notes under `.agents/notes/` — `implemented/` (features live in the code), `deprecated/` (removed/superseded), `fixed/` (resolved defects), `rejected/` (declined proposals), `proposed/` (open ideas, type `proposal`), `archived/` (history snapshots).
 3. **Consult** those notes when searching the repo or answering questions, falling back to the repo alone when no note applies.
 
-It also establishes the `<datetime>-<topic>.md` filename convention for generated working docs and the recursive `.gitignore` rules needed to keep `.agents/local` structure tracked while ignoring its contents.
+It also establishes the `<datetime>-<topic>.md` filename convention for generated working docs and the recursive `.gitignore` rules needed to keep `.agents/local` structure tracked while ignoring its contents. Notes are git-tracked and **self-contained**: content from `.agents/local/` working docs is summarized into the note body, never referenced or linked by path.
 
 The skill treats `docs/state-lifecycle.md` and `docs/project-notes-schema.md` as the authoritative references behind the note rules, bundling its own copies under `skills/init-agent-harness/references/`. Rather than copy those into the target repo's `docs/`, it writes a `.agents/notes/README.md` that orients a reader in the notes folder and links both docs by relative path, and the AGENTS.md note rules point at that README so future agents reach the docs whenever they file, retrieve, or classify a note.
 
@@ -93,11 +93,11 @@ Files work and open ideas as durable, retrievable notes, complementing `init-age
 5. **`rejected`** — a proposed design or implementation was explicitly declined (terminal).
 6. **`archived`** — a step in how the repo reached its current shape, for AGENT recall only (history; not kept in sync).
 
-Each note is a Markdown file with normalized YAML frontmatter (`schema`, `type`, `date`, `topic`, `title`, `module`, `tags`, `sources`, `commits`) and a `yyyy-mm-dd-topic.md` filename, filed under the repo's `.agents/notes/{implemented,deprecated,fixed,rejected,proposed,archived}/` so future sessions can retrieve by filename or grep the frontmatter. A proposal's mutable draft lives in the git-ignored `.agents/local/proposals/`. The schema is versioned (`project-notes/v3`, see `docs/project-notes-schema.md`).
+Each note is a Markdown file with normalized YAML frontmatter (`schema`, `type`, `date`, `topic`, `title`, `module`, `tags`, `sources`, `commits`) and a `yyyy-mm-dd-topic.md` filename, filed under the repo's `.agents/notes/{implemented,deprecated,fixed,rejected,proposed,archived}/` so future sessions can retrieve by filename or grep the frontmatter. A proposal's mutable draft lives in the git-ignored `.agents/local/proposals/`. Notes are tracked by git and **self-contained**: the schema (`project-notes/v4`, see `docs/project-notes-schema.md`) forbids references to `.agents/local/` in frontmatter or body — working-doc content is summarized into the note, and `sources` may name only git-tracked files.
 
 ### `skills/retrieving-project-notes`
 
-Retrieves project notes **fast-first**: it scans only the YAML frontmatter of every note in the tree (a stdlib-only `scan_notes.py` that prints a one-line-per-note table — file, date, type, title, tags, module — newest first) and then reads in full only the notes whose scan rows look relevant to the retrieval goal. The scan range is narrowed by **note type** (the six v3 types, incl. the current-truth / open / history split), **date window**, or a **fuzzy topic/title match**; the script never reads note bodies. Retrieval ends with a synthesis that cites each note by path, and answers from the repo alone when no note is relevant.
+Retrieves project notes **fast-first**: it scans only the YAML frontmatter of every note in the tree (a stdlib-only `scan_notes.py` that prints a one-line-per-note table — file, date, type, title, tags, module — newest first) and then reads in full only the notes whose scan rows look relevant to the retrieval goal. The scan range is narrowed by **note type** (the six v4 types, incl. the current-truth / open / history split), **date window**, or a **fuzzy topic/title match**; the script never reads note bodies. Because notes are self-contained, the read note is the whole answer; retrieval ends with a synthesis that cites each note by path, and answers from the repo alone when no note is relevant.
 
 ### `skills/writing-agent-rules`
 

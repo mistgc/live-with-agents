@@ -19,6 +19,7 @@ A personal collection of reusable **agent Skills** for working and living with c
 │   ├── writing-project-notes/       # File work and open ideas as typed notes (implemented/deprecated/fixed/rejected/proposal/archived)
 │   ├── retrieving-project-notes/    # Retrieve notes: scan frontmatter, then read only the relevant ones
 │   ├── restate/                     # Restate the user's intent in the agent's own words (pre-flight alignment)
+│   ├── to-spec/                     # Turn a requirement and its reference docs into a detailed SPEC
 │   ├── writing-agent-rules/         # Turn a stated constraint into a scoped, checkable rule
 │   ├── vizit/                       # Draw grounded charts, flowcharts, and architecture diagrams
 │   ├── swarm/                       # Fan out parallel workers, then aggregate one report
@@ -128,6 +129,12 @@ An explicit-invocation **fan-out** skill for parallel workers, adapted from pote
 It first states the done predicate and return artifact, chooses the shape (partition slices, race N workers on identical briefs, or mix both), declares the race rule up front (`first pass`, `rank all`, or `best-of`), picks worker models, and gives each writer its own output. It spawns all workers in one message with self-contained briefs — goal, scope, slice or race arm, verification method, exact SHAs for commit checks, and a `PASS` / `ISSUES` / `BLOCKED` report format.
 
 It then drains terminal results, drops and respawns once any result missing its required SHAs or method (recording a gap after a second miss, never counting it as a pass), applies the declared coverage or race rule, and returns one consolidated in-chat report with a result table, issue one-liners, gaps or dropouts, and the race rule when used.
+
+### `skills/to-spec`
+
+A **requirement-to-SPEC** skill that turns a requirement into a detailed, buildable SPEC document. It reads the whole context first — every turn, pasted text, attachment, correction and rejection — then locates and reads the reference documents behind the request: the PRD first, plus proposals, quality contracts, existing SPECs, project notes, rules, and the codebase itself. Where sources disagree it resolves by a fixed precedence (latest explicit user statement > authoritative PRD > other reference docs > current code > labeled inference), records each conflict and decision, and never fabricates a document it could not find.
+
+The SPEC it writes is self-contained so an implementer who never saw the conversation can build from it: goals, numbered testable requirements with priorities and source refs, explicit scope boundaries (in scope, out of scope / non-goals, must-not-break, constraints), concrete deliverables each with a location and a done-when, acceptance criteria mapped to requirements with a verification method, the design (components, interfaces, data, flows, error handling, alternatives), an implementation plan, risks, and open questions with defaults. It follows the project's convention for location — `.agents/local/specs/<datetime>-<topic>.md` under the `init-agent-harness` layout, where the SPEC is a git-ignored working document, not a note — writes in the user's language, and stops at the SPEC: implementation stays out of scope.
 
 ## Versioning
 
